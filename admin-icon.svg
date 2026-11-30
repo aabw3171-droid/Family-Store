@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#12366d"/>
+<path d="M174 105h164l58 62-44 48-28-27v207H188V188l-28 27-44-48z" fill="#fff"/>
+<path d="M215 105c0 29 18 50 41 50s41-21 41-50" fill="none" stroke="#d8b08b" stroke-width="18" stroke-linecap="round"/>
+<rect x="211" y="250" width="90" height="12" rx="6" fill="#d8b08b"/>
+<text x="256" y="449" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#fff">ADMIN</text>
+</svg>
