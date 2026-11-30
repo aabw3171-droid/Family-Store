@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://aabw3171-droid.github.io/Family-Store/sitemap.xml
