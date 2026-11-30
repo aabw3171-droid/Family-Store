@@ -1,4 +1,4 @@
-const CACHE_NAME = "familystore-pwa-v1";
+const CACHE_NAME = "familystore-pwa-v2";
 const CORE = [
   "./",
   "./index.html",
@@ -7,7 +7,10 @@ const CORE = [
   "./logo.svg",
   "./favicon.svg",
   "./pwa-icon.svg",
-  "./manifest.webmanifest"
+  "./manifest.webmanifest",
+  "./admin.html",
+  "./admin-manifest.webmanifest",
+  "./admin-icon.svg"
 ];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
