@@ -1,0 +1,22 @@
+{
+  "id": "/Family-Store/admin.html",
+  "name": "فاملي ستور - الإدارة",
+  "short_name": "إدارة فاملي",
+  "description": "تطبيق إدارة منتجات وطلبات فاملي ستور",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/Family-Store/admin.html",
+  "scope": "/Family-Store/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7fa",
+  "theme_color": "#12366d",
+  "icons": [
+    {
+      "src": "admin-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
