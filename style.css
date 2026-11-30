@@ -7,3 +7,6 @@
 :root{--ink:#12366d;--green:#12366d;--peach:#ff4e9b;--cream:#fff5fa;--line:#f1dce7}
 .brand{gap:0}.brand-logo{display:block;width:190px;max-width:42vw;height:auto;object-fit:contain}.brand-mark{display:none}.brand-light{color:#ed1670}.primary-btn,.cart-btn,.filter.active,.admin-tabs button.active{background:#12366d;border-color:#12366d}.primary-btn:hover{background:#0d2852}.hero h1 em,.eyebrow{color:#ed1670}.category-tile{box-shadow:inset 0 0 0 1px #ffffff22}
 @media(max-width:480px){.brand-logo{width:155px;max-width:43vw}}
+
+/* فصل مدخل الإدارة عن واجهة العميل؛ الإدارة لها تطبيق مستقل */
+.header-actions #adminOpen{display:none!important}
