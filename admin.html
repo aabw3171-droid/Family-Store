@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#12366d">
+<meta name="description" content="تطبيق إدارة متجر فاملي ستور">
+<title>FamilyStore Admin | إدارة المتجر</title>
+<link rel="icon" href="admin-icon.svg" type="image/svg+xml">
+<link rel="manifest" href="admin-manifest.webmanifest">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:#f5f7fa;font-family:Arial,sans-serif}
+#adminFrame{display:block;width:100%;height:100%;border:0;background:#fff}
+#loadError{padding:24px;text-align:center;color:#24364b;line-height:2}
+</style>
+</head>
+<body>
+<iframe id="adminFrame" title="لوحة إدارة فاملي ستور" src="./index.html?admin=1"></iframe>
+<div id="loadError" hidden>تعذر فتح لوحة الإدارة. تأكدي من الإنترنت ثم أعيدي تحميل الصفحة.</div>
+<script>
+const frame=document.getElementById("adminFrame");
+frame.addEventListener("load",function(){
+ try{
+  const d=frame.contentDocument;
+  if(!d||!d.body)throw new Error("frame unavailable");
+  d.body.classList.add("admin-app");
+  const style=d.createElement("style");
+  style.textContent=
+   "body.admin-app> :not(#adminPanel):not(#toast){display:none!important}"+
+   "body.admin-app{margin:0!important;background:#f5f7fa!important;overflow:auto!important}"+
+   "body.admin-app #adminPanel{display:flex!important;position:fixed!important;inset:0!important;background:#f5f7fa!important;z-index:999999!important;justify-content:stretch!important}"+
+   "body.admin-app #adminPanel .admin-drawer{width:100%!important;max-width:none!important;height:100dvh!important;min-height:100vh!important;box-shadow:none!important;padding:18px!important}"+
+   "body.admin-app #adminPanel .drawer-head{position:sticky;top:0;background:#fff;z-index:3;padding-top:8px}"+
+   "body.admin-app #adminPanel .admin-tabs{position:sticky;top:58px;background:#fff;z-index:2;overflow-x:auto}"+
+   "body.admin-app #adminPanel #adminLogin{max-width:480px;margin:30px auto;padding:20px;background:#fff;border:1px solid #e5eaf0;border-radius:14px}"+
+   "body.admin-app #adminPanel #adminContent{max-width:1100px;margin:0 auto}"+
+   "body.admin-app #toast{z-index:1000000}";
+  d.head.appendChild(style);
+  const open=d.getElementById("adminOpen");
+  if(open)open.click();else throw new Error("admin entry unavailable");
+ }catch(e){
+  document.getElementById("adminFrame").hidden=true;
+  document.getElementById("loadError").hidden=false;
+ }
+});
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+</script>
+</body>
+</html>
