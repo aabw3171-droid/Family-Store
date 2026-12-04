@@ -319,7 +319,7 @@ Promise.all([loadData(),loadSettings()]);
   const prows=[],vrows=[],srows=[];
   list.forEach(p=>{const id=uuid();let n=0,first="";
    p.variants.forEach(v=>{const vid=uuid();if(!first)first=v.img;vrows.push({id:vid,product_id:id,color_name:v.color,image_url:v.img||null,image_url2:v.img2||null,image_url3:v.img3||null,sort_order:n++});Object.entries(v.sizes).forEach(([z,q])=>srows.push({product_id:id,variant_id:vid,size_label:z,stock:q}))});
-   prows.push({id,name:p.name,description:p.desc,category:p.cat,gender:p.gen,retail_price:p.price,wholesale_price:p.wprice,wholesale_min:p.wmin,image_url:first||null,featured:p.feat,is_active:true,updated_at:new Date().toISOString()});});
+   prows.push({id,name:p.name,description:p.desc,category:p.cat,gender:p.gen,season:"winter",retail_price:p.price,wholesale_price:p.wprice,wholesale_min:p.wmin,image_url:first||null,featured:p.feat,is_active:true,updated_at:new Date().toISOString()});});
   const ids=prows.map(p=>p.id);
   try{
    st.textContent="جاري الحفظ...";
@@ -895,9 +895,14 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
       if(from===to)return toast("الموسم الجديد لازم يكون مختلفاً عن الحالي");
       if(!ids.length)return toast("حددي منتجاً واحداً على الأقل");
       if(!confirm("نقل "+ids.length+" منتج من "+SEA[from]+" إلى "+SEA[to]+"؟"))return;
-      const r=await sb.from("products").update({season:to,updated_at:new Date().toISOString()}).in("id",ids).eq("season",from).select("id");
-      if(r.error||!r.data||!r.data.length)return toast("تعذر النقل. راجعي صلاحيات الإدارة واتصال قاعدة البيانات.");
-      picked.clear();await loadData();drawMove();renderAdmin();toast("تم نقل "+r.data.length+" منتج إلى "+SEA[to]);
+      // المنتجات القديمة التي لا تحتوي على season تعامل كشتوية؛ لذلك يجب تضمين NULL عند النقل من الشتوي.
+      let query=sb.from("products").update({season:to,updated_at:new Date().toISOString()}).in("id",ids);
+      query=from==="winter"?query.or("season.eq.winter,season.is.null"):query.eq("season",from);
+      const r=await query.select("id");
+      if(r.error)return toast("فشل النقل: "+(r.error.message||"خطأ من قاعدة البيانات"));
+      const moved=(r.data||[]).length;
+      if(moved!==ids.length)return toast("تم نقل "+moved+" من أصل "+ids.length+" فقط. راجعي صلاحيات التعديل أو تحديث الموسم.");
+      picked.clear();await loadData();drawMove();renderAdmin();toast("تم نقل "+moved+" منتج إلى "+SEA[to]);
     };
     mt.addEventListener("click",drawMove);
     mt.addEventListener("click",e=>{
