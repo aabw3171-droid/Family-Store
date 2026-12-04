@@ -724,15 +724,14 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
   if(pd)new MutationObserver(()=>clean(pd)).observe(pd,{childList:true});
   if(products.length)renderProducts();
 })();
-/* ===== addon9: خصومات محددة حسب الموسم والمنتجات ===== */
+/* ===== addon9: خصومات على منتجات محددة فقط ===== */
 (function(){
-  const tabs=document.querySelector(".admin-tabs"),contentBox=document.getElementById("adminContent"),logout=document.getElementById("adminLogout");
-  if(!tabs||!contentBox)return;
-  const tb=document.createElement("button");tb.type="button";tb.dataset.tab="discountTab";tb.textContent="الخصومات";
-  tabs.insertBefore(tb,logout);
+  const tabs=document.querySelector(".admin-tabs"),admin=document.getElementById("adminContent"),logout=document.getElementById("adminLogout");
+  if(!tabs||!admin)return;
+  const tb=document.createElement("button");tb.type="button";tb.dataset.tab="discountTab";tb.textContent="الخصومات";tabs.insertBefore(tb,logout);
   const sec=document.createElement("section");sec.id="discountTab";sec.hidden=true;
   sec.innerHTML=`<h3>إدارة الخصومات</h3>
-<p class="muted">اختاري الموسم أولاً، ثم حددي المنتجات التي تريدين تطبيق الخصم عليها فقط. لن يتأثر أي منتج غير محدد.</p>
+<p class="muted">لا يتم تطبيق أي خصم إلا على المنتجات التي تحددينها بعلامة الصح. اختاري الموسم أولاً.</p>
 <div class="form-grid">
 <label>الموسم المستهدف *<select id="dcSea"><option value="">اختاري الموسم</option><option value="summer">الصيفي فقط</option><option value="winter">الشتوي فقط</option></select></label>
 <label>القسم<select id="dcCat"><option value="">كل الأقسام</option><option value="Baby">بيبي</option><option value="Kids">أطفال</option><option value="Junior">جونيور</option></select></label>
@@ -740,50 +739,46 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
 <label>نسبة الخصم %<input id="dcPct" type="number" min="1" max="90" placeholder="مثال: 20"></label>
 </div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="secondary-btn" id="dcSelectAll" type="button">تحديد كل النتائج</button><button class="secondary-btn" id="dcUnselect" type="button">إلغاء التحديد</button></div>
-<p class="muted" id="dcInfo">اختاري الموسم لعرض المنتجات.</p>
-<div id="dcList" style="display:grid;gap:8px;max-height:330px;overflow:auto;margin:10px 0"></div>
-<button class="primary-btn" id="dcApply" type="button">تطبيق الخصم على المحدد</button>
-<button class="secondary-btn" id="dcClear" type="button" style="margin:10px 8px 0 0">إلغاء الخصم عن المحدد</button>`;
-  contentBox.appendChild(sec);
+<p class="muted" id="dcInfo">اختاري الموسم لعرض المنتجات.</p><div id="dcList" style="display:grid;gap:8px;max-height:330px;overflow:auto;margin:10px 0"></div>
+<button class="primary-btn" id="dcApply" type="button">تطبيق الخصم على المحدد فقط</button>
+<button class="secondary-btn" id="dcClear" type="button" style="margin:10px 8px 0 0">إلغاء الخصم عن المحدد فقط</button>`;
+  admin.appendChild(sec);
   const el=id=>document.getElementById(id),selected=new Set();
-  function candidates(){
-    const sea=el("dcSea").value;
-    if(!sea)return [];
-    return products.filter(p=>(p.season||"winter")===sea&&(!el("dcCat").value||p.category===el("dcCat").value)&&(!el("dcGen").value||p.gender===el("dcGen").value));
+  function candidates(){const season=el("dcSea").value;if(!season)return [];return products.filter(p=>(p.season||"winter")===season&&(!el("dcCat").value||p.category===el("dcCat").value)&&(!el("dcGen").value||p.gender===el("dcGen").value))}
+  function draw(){const list=candidates();for(const id of [...selected])if(!list.some(p=>String(p.id)===id))selected.delete(id);
+    el("dcList").innerHTML=list.map(p=>'<label style="display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--line);border-radius:9px"><input type="checkbox" data-dcid="'+esc(p.id)+'" '+(selected.has(String(p.id))?"checked":"")+'><span>'+esc(p.name)+' <small style="color:var(--muted)">· '+esc(p.category||"")+' · '+esc(p.gender||"")+' · '+money(p.price)+'</small></span></label>').join("")||'<p class="muted">لا توجد منتجات مطابقة. اختاري الموسم أولاً.</p>';
+    el("dcInfo").textContent="الموسم: "+(el("dcSea").value==="summer"?"الصيفي":el("dcSea").value==="winter"?"الشتوي":"غير محدد")+" | النتائج: "+list.length+" | المحدد فعلياً: "+selected.size;
   }
-  function draw(){
-    const list=candidates();
-    [...selected].forEach(id=>{if(!list.some(p=>p.id===id))selected.delete(id)});
-    el("dcList").innerHTML=list.map(p=>'<label style="display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--line);border-radius:9px"><input type="checkbox" data-dcid="'+esc(p.id)+'" '+(selected.has(p.id)?"checked":"")+'><span>'+esc(p.name)+' <small style="color:var(--muted)">· '+esc(p.category||"")+' · '+esc(p.gender||"")+' · '+money(p.price)+'</small></span></label>').join("")||'<p class="muted">لا توجد منتجات مطابقة. اختاري الموسم أو القسم.</p>';
-    el("dcInfo").textContent="الموسم: "+(el("dcSea").value==="summer"?"الصيفي":el("dcSea").value==="winter"?"الشتوي":"غير محدد")+" | المنتجات الظاهرة: "+list.length+" | المحددة: "+selected.size;
-  }
-  ["dcSea","dcCat","dcGen"].forEach(id=>el(id).onchange=draw);
-  el("dcList").addEventListener("change",e=>{const x=e.target.closest("[data-dcid]");if(!x)return;x.checked?selected.add(x.dataset.dcid):selected.delete(x.dataset.dcid);draw()});
-  el("dcSelectAll").onclick=()=>{candidates().forEach(p=>selected.add(p.id));draw()};
+  ["dcSea","dcCat","dcGen"].forEach(id=>el(id).addEventListener("change",()=>{selected.clear();draw()}));
+  el("dcList").addEventListener("change",e=>{const x=e.target.closest("input[data-dcid]");if(!x)return;if(x.checked)selected.add(String(x.dataset.dcid));else selected.delete(String(x.dataset.dcid));draw()});
+  el("dcSelectAll").onclick=()=>{candidates().forEach(p=>selected.add(String(p.id)));draw()};
   el("dcUnselect").onclick=()=>{selected.clear();draw()};
-  tb.onclick=draw;
-  document.querySelectorAll(".admin-tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{
-    document.querySelectorAll(".admin-tabs button[data-tab]").forEach(x=>x.classList.toggle("active",x===b));
-    ["productsTab","ordersTab","settingsTab","shippingTab","discountTab","moveTab"].forEach(id=>{const x=document.getElementById(id);if(x)x.hidden=id!==b.dataset.tab});
-  }));
-  async function run(pct){
-    const ids=[...selected];
-    if(!el("dcSea").value)return toast("اختاري الصيفي أو الشتوي أولاً");
-    if(!ids.length)return toast("حددي منتجاً واحداً على الأقل");
-    if(!confirm((pct?"تطبيق الخصم":"إلغاء الخصم")+" على "+ids.length+" منتج محدد من "+(el("dcSea").value==="summer"?"الصيفي":"الشتوي")+" فقط؟"))return;
+  async function applyDiscount(pct){
+    const season=el("dcSea").value,ids=[...selected];
+    if(!season)return toast("اختاري الصيفي أو الشتوي أولاً");
+    if(!ids.length)return toast("لم تحددي أي منتج. ضعي علامة صح بجوار المنتج المطلوب.");
+    const chosen=products.filter(p=>ids.includes(String(p.id))&&(p.season||"winter")===season);
+    if(chosen.length!==ids.length)return toast("تغيرت قائمة المنتجات؛ حدّثي الاختيارات مرة أخرى");
+    if(!confirm((pct?"تطبيق خصم "+pct+"%":"إلغاء الخصم")+" على "+chosen.length+" منتج محدد من "+(season==="summer"?"الصيفي":"الشتوي")+" فقط؟"))return;
+    const updates=[];
+    for(const p of chosen){const retail=Number(p.price);if(!(retail>0))return toast("يوجد منتج بسعر غير صالح: "+p.name);updates.push({id:p.id,wholesale_price:pct?Math.max(1,Math.round(retail*(1-pct/100))):retail})}
     let ok=0,bad=0;
-    for(const id of ids){
-      const p=products.find(x=>x.id===id);if(!p)continue;
-      const r=Number(p.price),w=pct>0?Math.max(1,Math.round(r*(1-pct/100))):r;
-      const u=await sb.from("products").update({wholesale_price:w,updated_at:new Date().toISOString()}).eq("id",id).select("id");
-      if(u.error||!u.data||!u.data.length)bad++;else ok++;
+    for(const item of updates){
+      const result=await sb.from("products").update({wholesale_price:item.wholesale_price,updated_at:new Date().toISOString()}).eq("id",item.id).eq("season",season).select("id");
+      if(result.error||!result.data||result.data.length!==1)bad++;else ok++;
     }
     await loadData();selected.clear();draw();renderAdmin();
-    toast(bad?"تم "+ok+" وفشل "+bad+" (راجعي الصلاحيات)":(pct?"تم تطبيق الخصم على ":"تم إلغاء الخصم عن ")+ok+" منتج");
+    toast(bad?"تم تحديث "+ok+" منتج وفشل "+bad+"؛ لم يتم تعديل غير المحدد":"تم تطبيق العملية على "+ok+" منتج محدد فقط");
   }
-  el("dcApply").onclick=()=>{const n=Number(el("dcPct").value);if(!(n>=1&&n<=90))return toast("اكتبي نسبة بين 1 و90");run(n)};
-  el("dcClear").onclick=()=>run(0);
-})(); 
+  el("dcApply").onclick=()=>{const n=Number(el("dcPct").value);if(!(n>=1&&n<=90))return toast("اكتبي نسبة بين 1 و90");applyDiscount(n)};
+  el("dcClear").onclick=()=>applyDiscount(0);
+  // التقاط التبويبات قبل معالجات النسخة القديمة حتى تفتح كل الأقسام الجديدة بشكل صحيح
+  tabs.addEventListener("click",e=>{const btn=e.target.closest("button[data-tab]");if(!btn)return;e.preventDefault();e.stopImmediatePropagation();
+    const id=btn.dataset.tab;["productsTab","ordersTab","settingsTab","shippingTab","discountTab","moveTab"].forEach(k=>{const node=document.getElementById(k);if(node)node.hidden=k!==id});
+    tabs.querySelectorAll("button[data-tab]").forEach(x=>x.classList.toggle("active",x===btn));
+    if(id==="discountTab")draw();if(id==="moveTab"&&window.drawSeasonMove)window.drawSeasonMove();
+  },true);
+})();
 /* ===== addon10: أقسام صيفي / شتوي ===== */
 (function(){
   const CAT={Baby:"بيبي",Kids:"أطفال",Junior:"جونيور"},SEA={summer:"صيفي",winter:"شتوي"};
@@ -884,6 +879,7 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
 <button class="primary-btn" id="mvGo" type="button">نقل المنتجات المحددة</button>`;
     admin.appendChild(ms);
     const q=id=>document.getElementById(id),picked=new Set();
+    window.drawSeasonMove=drawMove;
     function candidates(){const from=q("mvFrom").value;return from?products.filter(p=>(p.season||"winter")===from&&(!q("mvCat").value||p.category===q("mvCat").value)&&(!q("mvGen").value||p.gender===q("mvGen").value)):[]}
     function drawMove(){const list=candidates();[...picked].forEach(id=>{if(!list.some(p=>p.id===id))picked.delete(id)});
       q("mvList").innerHTML=list.map(p=>'<label style="display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--line);border-radius:9px"><input type="checkbox" data-mvid="'+esc(p.id)+'" '+(picked.has(p.id)?"checked":"")+'><span>'+esc(p.name)+' <small style="color:var(--muted)">· '+esc(p.category||"")+' · '+esc(p.gender||"")+'</small></span></label>').join("")||'<p class="muted">لا توجد منتجات مطابقة.</p>';
@@ -904,6 +900,11 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
       picked.clear();await loadData();drawMove();renderAdmin();toast("تم نقل "+r.data.length+" منتج إلى "+SEA[to]);
     };
     mt.addEventListener("click",drawMove);
+    mt.addEventListener("click",e=>{
+      e.preventDefault();
+      ["productsTab","ordersTab","settingsTab","shippingTab","discountTab","moveTab"].forEach(k=>{const node=document.getElementById(k);if(node)node.hidden=k!=="moveTab"});
+      tabs.querySelectorAll("button[data-tab]").forEach(x=>x.classList.toggle("active",x===mt));
+    });
   }
   loadSeasons();
 })();
