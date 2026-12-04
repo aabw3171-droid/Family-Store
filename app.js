@@ -39,7 +39,7 @@ async function loadData(){
  const map={};
  products=p.data.map(r=>{const o={id:r.id,name:r.name,price:Number(r.retail_price),wholesalePrice:Number(r.wholesale_price),wholesaleMin:r.wholesale_min||1,category:r.category,gender:r.gender,description:r.description||"",featured:!!r.featured,active:r.is_active!==false,image:r.image_url||"",variants:[]};map[o.id]=o;return o});
  const vmap={};
- v.data.forEach(r=>{const pr=map[r.product_id];if(!pr)return;const o={id:r.id,color:r.color_name,image:r.image_url||"",sizes:{}};pr.variants.push(o);vmap[r.id]=o});
+ v.data.forEach(r=>{const pr=map[r.product_id];if(!pr)return;const o={id:r.id,color:r.color_name,image:r.image_url||"",image2:r.image_url2||"",image3:r.image_url3||"",sizes:{}};pr.variants.push(o);vmap[r.id]=o});
  s.data.forEach(r=>{let o=r.variant_id?vmap[r.variant_id]:(map[r.product_id]?.variants[0]);if(o)o.sizes[r.size_label]=Number(r.stock)});
  products.forEach(pr=>{if(!pr.variants.length)pr.variants.push({id:null,color:"متاح",image:pr.image,sizes:{}});pr.variants.forEach(x=>x.sizes=sortSizes(x.sizes))});
  cart=cart.filter(i=>products.some(p=>p.id===i.id&&p.variants[i.colorIndex||0]));saveCart();
@@ -130,12 +130,12 @@ $("#adminLogout").onclick=async()=>{if(sb)await sb.auth.signOut();isAdmin=false;
 $$(".admin-tabs button").forEach(b=>b.onclick=()=>{$$(".admin-tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");["productsTab","ordersTab","settingsTab"].forEach(id=>$("#"+id).hidden=id!==b.dataset.tab);renderAdmin()});
 
 /* ---- نموذج المنتج: ألوان + صورة لكل لون + مجموعة مقاسات ---- */
-const newVariant=()=>({color:"",image:"",set:"custom",sizes:{},busy:false});
+const newVariant=()=>({color:"",image:"",image2:"",image3:"",set:"custom",sizes:{},busy:false});
 function detectSet(sizes){const keys=Object.keys(sizes).sort().join();for(const [k,s] of Object.entries(SIZE_SETS)){if(k!=="custom"&&s.sizes.slice().sort().join()===keys)return k}return "custom"}
 function renderVariantBuilder(){
  $("#variantBuilder").innerHTML=fv.map((v,i)=>`<div class="vcard" data-i="${i}">
   <div class="vhead"><input class="v-color" placeholder="اسم اللون (مثال: أحمر)" value="${esc(v.color)}"><button type="button" class="v-del" title="حذف اللون">×</button></div>
-  <div class="vimg"><div class="vpreview">${v.image?`<img src="${esc(v.image)}" alt="">`:"✿"}</div><label class="upload-btn">📷 ${v.image?"تغيير الصورة":"إضافة صورة"}<input class="v-file" type="file" accept="image/*"></label><span class="vstatus">${v.busy?"جاري رفع الصورة...":""}</span></div>
+  <div class="vimgs" style="display:flex;gap:10px;flex-wrap:wrap">${["image","image2","image3"].map((k,n)=>`<div class="vimg" style="flex:1;min-width:90px"><div class="vpreview">${v[k]?`<img src="${esc(v[k])}" alt="">`:"✿"}</div><label class="upload-btn">📷 ${v[k]?"تغيير":"صورة "+(n+1)}<input class="v-file" data-slot="${k}" type="file" accept="image/*"></label>${v[k]&&n>0?`<button type="button" class="v-imgdel" data-slot="${k}">حذف الصورة</button>`:""}</div>`).join("")}<span class="vstatus">${v.busy?"جاري رفع الصورة...":""}</span></div>
   <label>مجموعة المقاسات<select class="v-set">${Object.entries(SIZE_SETS).map(([k,s])=>`<option value="${k}" ${v.set===k?"selected":""}>${s.label}</option>`).join("")}</select></label>
   <div class="vsizes">${Object.entries(sortSizes(v.sizes)).map(([z,q])=>`<div class="vsize"><b>${esc(z)}</b><input class="v-qty" data-size="${esc(z)}" type="number" min="0" value="${q}" placeholder="الكمية"><button type="button" class="v-size-del" data-size="${esc(z)}" title="حذف المقاس">×</button></div>`).join("")||'<span class="hint">اختاري مجموعة مقاسات أو أضيفي مقاساً.</span>'}</div>
   <div class="vaddsize"><input class="v-newsize" placeholder="مقاس إضافي مثل 7Y"><button type="button" class="v-add-size">+ مقاس</button></div>
@@ -151,14 +151,14 @@ async function compressImage(file,max=900,q=.82){
  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
  return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("تعذر معالجة الصورة")),"image/jpeg",q));
 }
-async function uploadVariantImage(i,file){
+async function uploadVariantImage(i,file,slot){slot=slot||"image";
  if(!sb)return toast("تعذر الاتصال بالخادم");
  fv[i].busy=true;renderVariantBuilder();
  try{
   const blob=await compressImage(file),path=uuid()+".jpg";
   const {error}=await sb.storage.from("product-images").upload(path,blob,{contentType:"image/jpeg",upsert:false});
   if(error)throw error;
-  fv[i].image=sb.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+  fv[i][slot]=sb.storage.from("product-images").getPublicUrl(path).data.publicUrl;
   toast("تم رفع الصورة");
  }catch(e){toast("فشل رفع الصورة: "+(e.message||e))}
  fv[i].busy=false;renderVariantBuilder();
@@ -169,8 +169,9 @@ vb.addEventListener("input",e=>{const c=e.target.closest(".vcard");if(!c)return;
  if(e.target.classList.contains("v-qty"))fv[i].sizes[e.target.dataset.size]=Math.max(0,Number(e.target.value)||0)});
 vb.addEventListener("change",e=>{const c=e.target.closest(".vcard");if(!c)return;const i=Number(c.dataset.i);
  if(e.target.classList.contains("v-set")){applySet(i,e.target.value);renderVariantBuilder()}
- if(e.target.classList.contains("v-file")&&e.target.files[0])uploadVariantImage(i,e.target.files[0])});
+ if(e.target.classList.contains("v-file")&&e.target.files[0])uploadVariantImage(i,e.target.files[0],e.target.dataset.slot)});
 vb.addEventListener("click",e=>{const c=e.target.closest(".vcard");if(!c)return;const i=Number(c.dataset.i);
+ if(e.target.classList.contains("v-imgdel")){fv[i][e.target.dataset.slot]="";renderVariantBuilder()}
  if(e.target.classList.contains("v-del")){fv.splice(i,1);if(!fv.length)fv.push(newVariant());renderVariantBuilder()}
  if(e.target.classList.contains("v-size-del")){delete fv[i].sizes[e.target.dataset.size];fv[i].set="custom";renderVariantBuilder()}
  if(e.target.classList.contains("v-add-size")){const inp=c.querySelector(".v-newsize"),z=inp.value.trim().toUpperCase();if(!z)return;if(!(z in fv[i].sizes))fv[i].sizes[z]=0;fv[i].set=detectSet(fv[i].sizes);renderVariantBuilder()}});
@@ -188,7 +189,7 @@ $("#productForm").onsubmit=async e=>{
   if(r.error)throw r.error;
   r=await sb.from("product_sizes").delete().eq("product_id",id);if(r.error)throw r.error;
   r=await sb.from("product_variants").delete().eq("product_id",id);if(r.error)throw r.error;
-  const vrows=vars.map((v,n)=>({id:uuid(),product_id:id,color_name:v.color.trim(),image_url:v.image||null,sort_order:n}));
+  const vrows=vars.map((v,n)=>({id:uuid(),product_id:id,color_name:v.color.trim(),image_url:v.image||null,image_url2:v.image2||null,image_url3:v.image3||null,sort_order:n}));
   r=await sb.from("product_variants").insert(vrows);if(r.error)throw r.error;
   const srows=[];vars.forEach((v,n)=>Object.entries(v.sizes).forEach(([z,q])=>srows.push({product_id:id,variant_id:vrows[n].id,size_label:z,stock:Number(q)||0})));
   r=await sb.from("product_sizes").insert(srows);if(r.error)throw r.error;
@@ -200,7 +201,7 @@ function editProduct(id){
  let p=products.find(x=>x.id===id),f=$("#productForm");
  Object.entries({id:p.id,name:p.name,price:p.price,wholesalePrice:p.wholesalePrice,wholesaleMin:p.wholesaleMin,category:p.category,gender:p.gender,description:p.description}).forEach(([k,v])=>f.elements[k].value=v);
  f.elements.featured.checked=p.featured;f.elements.active.checked=p.active;
- fv=p.variants.map(v=>({color:v.color==="متاح"&&!v.id?"":v.color,image:v.image||"",set:detectSet(v.sizes),sizes:{...v.sizes},busy:false}));
+ fv=p.variants.map(v=>({color:v.color==="متاح"&&!v.id?"":v.color,image:v.image||"",image2:v.image2||"",image3:v.image3||"",set:detectSet(v.sizes),sizes:{...v.sizes},busy:false}));
  renderVariantBuilder();$("#productsTab").scrollIntoView({block:"start"});
 }
 async function deleteProduct(id){
@@ -246,7 +247,7 @@ Promise.all([loadData(),loadSettings()]);
  let xp=null;
  const loadXlsx=()=>window.XLSX?Promise.resolve():(xp=xp||new Promise((res,rej)=>{const s=document.createElement("script");s.src=XLSX_URL;s.onload=res;s.onerror=()=>{xp=null;rej(new Error("تعذر تحميل مكتبة Excel. جرّبي حفظ الملف بصيغة CSV."))};document.head.appendChild(s)}));
  const norm=s=>String(s??"").trim().replace(/[\u064B-\u0652]/g,"").replace(/[\s_\-]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").toLowerCase();
- const COLS={name:["اسمالمنتج","الاسم","name","product"],price:["سعرالقطاعي","القطاعي","سعرالبيع","price","retail"],wprice:["سعرالجمله","الجمله","wholesale","wholesaleprice"],wmin:["اقلكميهجمله","اقلكميه","الحدالادني","wholesalemin","min"],cat:["القسم","category"],gender:["النوع","الجنس","gender"],color:["اللون","color"],size:["المقاس","size"],qty:["الكميه","المخزون","qty","stock"],img:["رابطالصوره","الصوره","image","imageurl"],desc:["وصف","الوصف","description"],feat:["الاكثرمبيعا","مميز","featured"]};
+ const COLS={name:["اسمالمنتج","الاسم","name","product"],price:["سعرالقطاعي","القطاعي","سعرالبيع","price","retail"],wprice:["سعرالجمله","الجمله","wholesale","wholesaleprice"],wmin:["اقلكميهجمله","اقلكميه","الحدالادني","wholesalemin","min"],cat:["القسم","category"],gender:["النوع","الجنس","gender"],color:["اللون","color"],size:["المقاس","size"],qty:["الكميه","المخزون","qty","stock"],img:["رابطالصوره","الصوره","image","imageurl"],img2:["رابطالصوره2","الصوره2","image2","imageurl2"],img3:["رابطالصوره3","الصوره3","image3","imageurl3"],desc:["وصف","الوصف","description"],feat:["الاكثرمبيعا","مميز","featured"]};
  const LOOK={};Object.entries(COLS).forEach(([k,a])=>a.forEach(x=>LOOK[x]=k));
  const toNum=v=>Number(String(v??"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^\d.]/g,""));
  const CAT={baby:"Baby",بيبي:"Baby",kids:"Kids",اطفال:"Kids",طفل:"Kids",junior:"Junior",جونيور:"Junior"};
@@ -294,8 +295,10 @@ Promise.all([loadData(),loadSettings()]);
    const size=g(r,"size").toUpperCase().replace(/\s+/g,"");
    if(!size)return errors.push(ln+"المقاس فاضي");
    const color=g(r,"color")||"لون واحد";
-   let v=p.variants.get(color);if(!v){v={color,img:"",sizes:{}};p.variants.set(color,v)}
+   let v=p.variants.get(color);if(!v){v={color,img:"",img2:"",img3:"",sizes:{}};p.variants.set(color,v)}
    const img=g(r,"img");if(img&&/^https?:\/\//i.test(img)&&!v.img)v.img=img;
+   const im2=g(r,"img2");if(im2&&/^https?:\/\//i.test(im2)&&!v.img2)v.img2=im2;
+   const im3=g(r,"img3");if(im3&&/^https?:\/\//i.test(im3)&&!v.img3)v.img3=im3;
    const qty=g(r,"qty")?toNum(g(r,"qty")):0;
    v.sizes[size]=(v.sizes[size]||0)+(qty>0?qty:0);
   });
@@ -315,7 +318,7 @@ Promise.all([loadData(),loadSettings()]);
   if(!confirm("هيتم إضافة "+list.length+" منتج ("+nv+" لون)."+(skipped.length?"\nهيتم تخطي الموجود بالفعل: "+skipped.join("، "):"")+"\nمتابعة؟")){st.textContent="";return}
   const prows=[],vrows=[],srows=[];
   list.forEach(p=>{const id=uuid();let n=0,first="";
-   p.variants.forEach(v=>{const vid=uuid();if(!first)first=v.img;vrows.push({id:vid,product_id:id,color_name:v.color,image_url:v.img||null,sort_order:n++});Object.entries(v.sizes).forEach(([z,q])=>srows.push({product_id:id,variant_id:vid,size_label:z,stock:q}))});
+   p.variants.forEach(v=>{const vid=uuid();if(!first)first=v.img;vrows.push({id:vid,product_id:id,color_name:v.color,image_url:v.img||null,image_url2:v.img2||null,image_url3:v.img3||null,sort_order:n++});Object.entries(v.sizes).forEach(([z,q])=>srows.push({product_id:id,variant_id:vid,size_label:z,stock:q}))});
    prows.push({id,name:p.name,description:p.desc,category:p.cat,gender:p.gen,retail_price:p.price,wholesale_price:p.wprice,wholesale_min:p.wmin,image_url:first||null,featured:p.feat,is_active:true,updated_at:new Date().toISOString()});});
   const ids=prows.map(p=>p.id);
   try{
@@ -331,7 +334,7 @@ Promise.all([loadData(),loadSettings()]);
   }
  }
  async function downloadTemplate(){
-  const H=["اسم المنتج","سعر القطاعي","سعر الجملة","أقل كمية جملة","القسم","النوع","اللون","المقاس","الكمية","رابط الصورة","وصف","الأكثر مبيعاً"];
+  const H=["اسم المنتج","سعر القطاعي","سعر الجملة","أقل كمية جملة","القسم","النوع","اللون","المقاس","الكمية","رابط الصورة","وصف","الأكثر مبيعاً","رابط الصورة 2","رابط الصورة 3"];
   const R=[["طقم صيفي بناتي",420,330,6,"أطفال","بناتي","وردي","4Y",5,"","طقم مريح","نعم"],["طقم صيفي بناتي",420,330,6,"أطفال","بناتي","وردي","6Y",3,"","",""],["طقم صيفي بناتي",420,330,6,"أطفال","بناتي","أبيض","4Y",4,"","",""],["سالوبت بيبي",310,245,6,"بيبي","مشترك","أزرق","6M",4,"","ناعم ومناسب للبشرة الحساسة",""]];
   try{await loadXlsx();const ws=XLSX.utils.aoa_to_sheet([H,...R]),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"المنتجات");XLSX.writeFile(wb,"FamilyStore-products-template.xlsx")}
   catch(e){const csv="\uFEFF"+[H,...R].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="FamilyStore-products-template.csv";a.click()}
@@ -629,12 +632,12 @@ Promise.all([loadData(),loadSettings()]);
       :'<span>قطاعي<b>'+money(r)+'</b></span><span>جملة<b>'+money(w||r)+'</b></span>';
   }
   function draw(){
-    const c=cur,p=c.p,v=p.variants[c.vi],img=v.image||p.image;
+    const c=cur,p=c.p,v=p.variants[c.vi],gal=[v.image||p.image,v.image2,v.image3].filter(Boolean),img=gal[Math.min(c.ii||0,Math.max(gal.length-1,0))]||"";
     const sizes=Object.entries(v.sizes||{});
     const max=c.size?Number(v.sizes[c.size]||0):0;
     page.innerHTML=
 `<div class="pd-bar"><button type="button" id="pdBack">→ رجوع للمتجر</button><button type="button" id="pdCart">السلة ${cart.reduce((a,i)=>a+i.qty,0)}</button></div>
-<div class="pd-body"><div class="pd-img">${img?`<img src="${esc(img)}" alt="${esc(p.name)}">`:"✿"}</div>
+<div class="pd-body"><div><div class="pd-img">${img?`<img src="${esc(img)}" alt="${esc(p.name)}">`:"✿"}</div>${gal.length>1?`<div class="pd-sw" style="margin-top:10px">${gal.map((g,n)=>`<button type="button" data-ii="${n}" class="${n===(c.ii||0)?"on":""}" style="padding:3px"><img src="${esc(g)}" alt="" style="width:54px;height:54px"></button>`).join("")}</div>`:""}</div>
 <div class="pd-info"><small>${esc(p.category)} · ${esc(p.gender)}</small><h2>${esc(p.name)}</h2>
 <div class="pd-price">${priceHTML(p)}</div>
 ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc(p.description)}</p>`:""}
@@ -650,7 +653,8 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
 <button class="primary-btn pd-add" type="button" id="pdAdd">أضيفي للسلة والانتقال للسلة</button></div></div>`;
     page.querySelector("#pdBack").onclick=close;
     page.querySelector("#pdCart").onclick=()=>{close();renderCart();showPanel("#cartPanel")};
-    page.querySelectorAll("[data-vi]").forEach(b=>b.onclick=()=>{c.vi=Number(b.dataset.vi);c.size="";c.qty=1;history.replaceState(null,"","#p="+p.id+"-"+c.vi);draw()});
+    page.querySelectorAll("[data-ii]").forEach(b=>b.onclick=()=>{c.ii=Number(b.dataset.ii);draw()});
+    page.querySelectorAll("[data-vi]").forEach(b=>b.onclick=()=>{c.vi=Number(b.dataset.vi);c.ii=0;c.size="";c.qty=1;history.replaceState(null,"","#p="+p.id+"-"+c.vi);draw()});
     page.querySelectorAll("[data-sz]").forEach(b=>b.onclick=()=>{c.size=b.dataset.sz;c.qty=1;draw()});
     page.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{priceMode=b.dataset.m;const g=document.getElementById("globalPriceMode");if(g)g.value=priceMode;draw()});
     page.querySelector("#pdMinus").onclick=()=>{if(c.qty>1){c.qty--;draw()}};
@@ -731,6 +735,7 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
 <p class="muted">اكتبي النسبة واختاري المنتجات. السعر بعد الخصم = سعر القطاعي ناقص النسبة، ويتحسب لكل منتج لوحده.</p>
 <div class="form-grid">
 <label>القسم<select id="dcCat"><option value="">كل الأقسام</option><option value="Baby">بيبي</option><option value="Kids">أطفال</option><option value="Junior">جونيور</option></select></label>
+<label>الموسم<select id="dcSea"><option value="">كل المواسم</option><option value="summer">صيفي</option><option value="winter">شتوي</option></select></label>
 <label>النوع<select id="dcGen"><option value="">الكل</option><option>بناتي</option><option>ولادي</option><option>مشترك</option></select></label>
 <label class="span2">نسبة الخصم %<input id="dcPct" type="number" min="1" max="90" placeholder="مثال: 20"></label>
 </div>
@@ -739,9 +744,9 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
 <button class="secondary-btn" id="dcClear" type="button" style="margin-top:15px;margin-right:8px">إلغاء الخصم عن هذه المنتجات</button>`;
   content.appendChild(sec);
   const $i=id=>document.getElementById(id);
-  function scope(){return products.filter(p=>(!$i("dcCat").value||p.category===$i("dcCat").value)&&(!$i("dcGen").value||p.gender===$i("dcGen").value))}
+  function scope(){return products.filter(p=>(!$i("dcSea").value||(p.season||"winter")===$i("dcSea").value)&&(!$i("dcCat").value||p.category===$i("dcCat").value)&&(!$i("dcGen").value||p.gender===$i("dcGen").value))}
   function info(){$i("dcInfo").textContent="عدد المنتجات المشمولة: "+scope().length}
-  ["dcCat","dcGen"].forEach(id=>$i(id).onchange=info);
+  ["dcCat","dcGen","dcSea"].forEach(id=>$i(id).onchange=info);
   tb.addEventListener("click",info);
   const all=["productsTab","ordersTab","settingsTab","shippingTab","discountTab"];
   document.querySelectorAll(".admin-tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{
@@ -850,11 +855,12 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
   const dsec=document.getElementById("discountTab");
   if(dsec){
     const box=document.createElement("div");
-    box.innerHTML='<hr style="margin:22px 0;border:0;border-top:1px solid var(--line)"><h3>نقل منتجات لموسم</h3><p class="muted">بيستخدم نفس اختيار القسم والنوع اللي فوق.</p><label>نقل إلى<select id="dsTo"><option value="summer">صيفي</option><option value="winter">شتوي</option></select></label><button class="primary-btn" id="dsMove" type="button">نقل المنتجات</button>';
+    box.innerHTML='<hr style="margin:22px 0;border:0;border-top:1px solid var(--line)"><h3>نقل منتجات لموسم</h3><p class="muted">بيستخدم نفس اختيار القسم والموسم والنوع اللي فوق (الموسم = الموسم الحالي للمنتجات).</p><label>نقل إلى<select id="dsTo"><option value="summer">صيفي</option><option value="winter">شتوي</option></select></label><button class="primary-btn" id="dsMove" type="button">نقل المنتجات</button>';
     dsec.appendChild(box);
     document.getElementById("dsMove").onclick=async()=>{
       const c=document.getElementById("dcCat").value,g=document.getElementById("dcGen").value,to=document.getElementById("dsTo").value;
-      const list=products.filter(p=>(!c||p.category===c)&&(!g||p.gender===g));
+      const fs=document.getElementById("dcSea").value;
+      const list=products.filter(p=>(!fs||(p.season||"winter")===fs)&&(!c||p.category===c)&&(!g||p.gender===g));
       if(!list.length)return toast("لا توجد منتجات في هذا النطاق");
       if(!confirm("نقل "+list.length+" منتج إلى "+SEA[to]+"؟"))return;
       const r=await sb.from("products").update({season:to}).in("id",list.map(p=>p.id)).select();
