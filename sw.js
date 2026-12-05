@@ -1,9 +1,9 @@
-const CACHE_NAME = "familystore-pwa-v2";
+const CACHE_NAME = "familystore-pwa-v3";
 const CORE = [
   "./",
   "./index.html",
   "./style.css",
-  "./app.js",
+  "./app.js?v=20261205-seasonlabels",
   "./logo.svg",
   "./favicon.svg",
   "./pwa-icon.svg",
