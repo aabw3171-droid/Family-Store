@@ -86,20 +86,43 @@ function renderGovernorates(){let g=$("#governorate");g.innerHTML='<option value
 function updateCheckout(){let g=$("#governorate").value,ship=SHIPPING[g];$("#checkoutSubtotal").textContent=money(subtotal());$("#shippingCost").textContent=ship?money(ship):"—";$("#checkoutTotal").textContent=ship?money(subtotal()+ship):"—"}
 $("#governorate").onchange=updateCheckout;
 $("#globalPriceMode").onchange=e=>{priceMode=e.target.value};
-$("#checkoutForm").onsubmit=e=>{
- e.preventDefault();if(!cart.length)return toast("السلة فارغة");
- let f=new FormData(e.target),g=f.get("governorate"),ship=SHIPPING[g];if(!ship)return toast("اختاري المحافظة");
+/* ===== Checkout safety patch: persist order before clearing cart or opening WhatsApp ===== */
+$("#checkoutForm").onsubmit=async e=>{
+ e.preventDefault();
+ if(!cart.length)return toast("السلة فارغة");
+ if(!sb)return toast("تعذر الاتصال بقاعدة البيانات. لم يتم تسجيل الطلب.");
+ const form=e.currentTarget,submit=form.querySelector('[type="submit"]');
+ if(submit?.disabled)return;
+ const f=new FormData(form),g=String(f.get("governorate")||""),ship=SHIPPING[g];
+ if(!ship)return toast("اختاري المحافظة");
  if(!settings.whatsapp)return toast("رقم واتساب المتجر غير مضبوط بعد. تواصلي مع الإدارة.");
- let bad=cart.find(i=>i.mode==="wholesale"&&i.qty<(products.find(p=>p.id===i.id)?.wholesaleMin||1));
- if(bad){let p=products.find(x=>x.id===bad.id);return toast(`الحد الأدنى لجملة ${p.name}: ${p.wholesaleMin||1} قطعة`)}
- let number="FS"+Date.now().toString().slice(-7),sub=subtotal();
- let items=cart.map(i=>({name:products.find(p=>p.id===i.id)?.name||"منتج",color:i.color||"",size:i.size,qty:i.qty,mode:i.mode,price:itemPrice(i)}));
- let lines=items.map(i=>`- ${i.name} | ${i.color} | ${i.size} × ${i.qty} (${i.mode==="wholesale"?"جملة":"قطاعي"}) = ${money(i.price*i.qty)}`);
- let msg=[`طلب جديد ${number}`,`الاسم: ${f.get("name")}`,`الموبايل: ${f.get("phone")}`,`العنوان: ${g} - ${f.get("area")} - ${f.get("address")}`,...lines,`المنتجات: ${money(sub)}`,`الشحن: ${money(ship)}`,`الإجمالي: ${money(sub+ship)}`,`الدفع عند الاستلام`].join("\n");
- window.open("https://wa.me/"+settings.whatsapp+"?text="+encodeURIComponent(msg),"_blank");
- // تسجيل الطلب في قاعدة البيانات (محاولة إضافية، لا تعطل الطلب لو فشلت)
- if(sb)sb.from("orders").insert({order_number:number,customer_name:String(f.get("name")),phone:String(f.get("phone")),governorate:g,area:String(f.get("area")),address:String(f.get("address")),notes:(String(f.get("notes")||"")+"\n"+lines.join("\n")).trim(),sales_type:items.some(i=>i.mode==="wholesale")?"wholesale":"retail",subtotal:sub,shipping_cost:ship,total:sub+ship}).then(r=>{if(r.error)console.warn(r.error.message)});
- cart=[];saveCart();renderCart();e.target.reset();closeAll();toast("تم تجهيز الطلب. أكملي إرساله عبر واتساب.");
+ const bad=cart.find(i=>i.mode==="wholesale"&&i.qty<(products.find(p=>p.id===i.id)?.wholesaleMin||1));
+ if(bad){const p=products.find(x=>x.id===bad.id);return toast(`الحد الأدنى لجملة ${p.name}: ${p.wholesaleMin||1} قطعة`)}
+ const number="FS"+Date.now().toString().slice(-7),sub=subtotal();
+ const items=cart.map(i=>({name:products.find(p=>p.id===i.id)?.name||"منتج",color:i.color||"",size:i.size,qty:Number(i.qty),mode:i.mode,price:itemPrice(i)}));
+ const lines=items.map(i=>`- ${i.name} | اللون: ${i.color} | المقاس: ${i.size} × ${i.qty} (${i.mode==="wholesale"?"جملة":"قطاعي"}) = ${money(i.price*i.qty)}`);
+ const customerName=String(f.get("name")||"").trim(),phone=String(f.get("phone")||"").trim(),area=String(f.get("area")||"").trim(),address=String(f.get("address")||"").trim(),notes=String(f.get("notes")||"").trim();
+ if(!customerName||!phone||!area||!address)return toast("أكملي الاسم ورقم الهاتف والمنطقة والعنوان");
+ const fullNotes=[notes,"تفاصيل المنتجات:",...lines].filter(Boolean).join("\\n");
+ const msg=[`طلب جديد ${number}`,`الاسم: ${customerName}`,`الموبايل: ${phone}`,`العنوان: ${g} - ${area} - ${address}`,...lines,`المنتجات: ${money(sub)}`,`الشحن: ${money(ship)}`,`الإجمالي: ${money(sub+ship)}`,`الدفع عند الاستلام`].join("\\n");
+ if(submit){submit.disabled=true;submit.dataset.oldText=submit.textContent;submit.textContent="جاري تسجيل الطلب..."}
+ try{
+   const {data,error}=await sb.from("orders").insert({
+     order_number:number,customer_name:customerName,phone,governorate:g,area,address,
+     notes:fullNotes,sales_type:items.some(i=>i.mode==="wholesale")?"wholesale":"retail",
+     subtotal:sub,shipping_cost:ship,total:sub+ship
+   }).select("id,order_number").single();
+   if(error)throw error;
+   if(!data?.id)throw new Error("لم يصل تأكيد حفظ الطلب من قاعدة البيانات");
+   cart=[];saveCart();renderCart();form.reset();closeAll();
+   toast("تم تسجيل الطلب بنجاح: "+number);
+   window.location.href="https://wa.me/"+settings.whatsapp+"?text="+encodeURIComponent(msg);
+ }catch(err){
+   console.error("FamilyStore order save failed",err);
+   toast("لم يتم تسجيل الطلب. السلة محفوظة كما هي. السبب: "+(err.message||"خطأ اتصال"));
+ }finally{
+   if(submit){submit.disabled=false;submit.textContent=submit.dataset.oldText||"تأكيد الطلب"}
+ }
 };
 
 /* ============ الإدارة (تسجيل دخول Supabase) ============ */
