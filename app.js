@@ -329,7 +329,7 @@ Promise.all([loadData(),loadSettings()]);
  async function doImport(file){
   const st=$("#importStatus");
   if(!sb||!isAdmin)return toast("سجّلي دخول الإدارة أولاً");
-  st.textContent="جاري قراءة الملف...";
+  st.textContent="جاري قراءة الملف....season-home-title{text-align:center;margin:10px auto 24px}.season-home-title h2{font-size:30px;color:var(--ink);margin:0 0 8px}.season-home-title p,.season-intro{color:var(--muted);margin:0 0 18px}.season-main-card{display:flex;align-items:center;gap:18px;padding:26px 22px;margin:16px 0;border-radius:24px;text-decoration:none;color:var(--ink);border:1px solid #eadfd5;min-height:150px;box-shadow:0 8px 24px #182c1810}.season-main-card.summer{background:linear-gradient(110deg,#fff7ef,#f8e7d8)}.season-main-card.winter{background:linear-gradient(110deg,#f0f6fd,#dfeaf7);border-color:#dce6f3}.season-main-icon{font-size:54px}.season-main-copy{display:flex;flex-direction:column;gap:9px}.season-main-copy strong{font-size:28px}.season-main-copy small{font-size:15px;color:var(--muted)}.season-main-copy b,.season-stages .category-tile b{font-size:14px;color:#26743e}.season-back{display:inline-block;text-decoration:none;color:var(--ink);font-weight:bold;margin-bottom:18px}.season-intro{margin-top:-8px}.season-stages .category-tile{position:relative}.season-stages .category-tile b{margin-top:8px}@media(max-width:600px){.season-main-card{min-height:125px;padding:20px}.season-main-copy strong{font-size:24px}.season-main-icon{font-size:44px}}";
   let res;
   try{res=build(await readRows(file))}catch(e){st.textContent="";return toast(e.message||"تعذر قراءة الملف")}
   if(res.errors.length){st.textContent="";return alert("في مشاكل في الملف:\n"+res.errors.slice(0,8).join("\n")+(res.errors.length>8?"\n...و "+(res.errors.length-8)+" مشكلة تانية":""))}
@@ -815,21 +815,32 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
   visibleProducts=function(){return products.filter(p=>p.active&&(!activeSeason||sOf(p)===activeSeason))};
 
   const routeParams=new URLSearchParams(location.search);
+  const selectedSeason=["summer","winter"].includes(routeParams.get("season"))?routeParams.get("season"):"";
+  const showStages=routeParams.get("view")==="stages"&&!!selectedSeason;
   if(["summer","winter"].includes(routeParams.get("season")))activeSeason=routeParams.get("season");
   if(["Baby","Kids","Junior"].includes(routeParams.get("category")))activeCategory=routeParams.get("category");
   const grid=document.querySelector(".category-grid");
   if(grid){
     grid.classList.add("season-groups");
     const defs=[["Baby","baby","بيبي","من 6 شهور إلى سنتين"],["Kids","kids","كيدز","من 3 إلى 8 سنوات"],["Junior","junior","جونيور","من 9 إلى 16 سنة"]];
+    const seasons=[["summer","الصيفي","☀️","تشكيلة الصيف للأطفال"],["winter","الشتوي","❄️","تشكيلة الشتاء للأطفال"]];
     let h="";
-    [["summer","الصيفي","☀️"],["winter","الشتوي","❄️"]].forEach(([s,title,ico])=>{
-      h+=`<section class="season-group ${s}"><h3>${ico} قسم ${title}</h3><div class="season-stages">`;
+    if(showStages){
+      const chosen=seasons.find(x=>x[0]===selectedSeason);
+      h+=`<section class="season-group ${chosen[0]}"><a class="season-back" href="index.html#categories">← كل المواسم</a><h3>${chosen[2]} قسم ${chosen[1]}</h3><p class="season-intro">اختار المرحلة العمرية للتسوق</p><div class="season-stages">`;
       defs.forEach(([cat,cl,name,ages])=>{
-        h+=`<a class="category-tile ${cl}" href="?season=${s}&category=${cat}#shop"><span>FAMILYSTORE</span><strong>${name}</strong><small>${ages}</small></a>`;
+        h+=`<a class="category-tile ${cl}" href="?season=${selectedSeason}&category=${cat}#shop"><span>FAMILYSTORE</span><strong>${name}</strong><small>${ages}</small><b>تسوق الآن ←</b></a>`;
       });
       h+="</div></section>";
-    });
+    }else{
+      h+='<div class="season-home-title"><h2>تسوقي حسب الموسم</h2><p>اختاري الموسم لعرض المراحل العمرية</p></div>';
+      seasons.forEach(([s,title,ico,desc])=>{
+        h+=`<a class="season-main-card ${s}" href="?view=stages&season=${s}#categories"><span class="season-main-icon">${ico}</span><span class="season-main-copy"><strong>قسم ${title}</strong><small>${desc}</small><b>عرض المراحل ←</b></span></a>`;
+      });
+    }
     grid.innerHTML=h;
+    const carousel=document.querySelector(".fs-carousel");
+    if(carousel)carousel.style.display=showStages?"none":"";
   }
   const fb=document.querySelector(".filters");
   if(fb){
