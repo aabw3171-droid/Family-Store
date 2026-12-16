@@ -836,6 +836,7 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
     const l=document.createElement("label");l.className="season-label";
     l.innerHTML='الموسم <select id="seasonFilter"><option value="">الكل</option><option value="summer">صيفي</option><option value="winter">شتوي</option></select>';
     fb.insertBefore(l,fb.firstChild);
+    l.querySelector("select").value=activeSeason;
     l.querySelector("select").onchange=e=>{activeSeason=e.target.value;renderProducts()};
   }
 
