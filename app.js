@@ -766,7 +766,7 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
 <button class="secondary-btn" id="dcClear" type="button" style="margin:10px 8px 0 0">إلغاء الخصم عن المحدد فقط</button>`;
   admin.appendChild(sec);
   const el=id=>document.getElementById(id),selected=new Set();
-  function candidates(){const season=el("dcSea").value;if(!season)return [];return products.filter(p=>(p.season||"winter")===season&&(!el("dcCat").value||p.category===el("dcCat").value)&&(!el("dcGen").value||p.gender===el("dcGen").value))}
+  function candidates(){const season=el("dcSea").value;if(!season)return [];return products.filter(p=>(p.season||"")===season&&(!el("dcCat").value||p.category===el("dcCat").value)&&(!el("dcGen").value||p.gender===el("dcGen").value))}
   function draw(){const list=candidates();for(const id of [...selected])if(!list.some(p=>String(p.id)===id))selected.delete(id);
     el("dcList").innerHTML=list.map(p=>'<label style="display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--line);border-radius:9px"><input type="checkbox" data-dcid="'+esc(p.id)+'" '+(selected.has(String(p.id))?"checked":"")+'><span>'+esc(p.name)+' <small style="color:var(--muted)">· '+esc(p.category||"")+' · '+esc(p.gender||"")+' · '+money(p.price)+'</small></span></label>').join("")||'<p class="muted">لا توجد منتجات مطابقة. اختاري الموسم أولاً.</p>';
     el("dcInfo").textContent="الموسم: "+(el("dcSea").value==="summer"?"الصيفي":el("dcSea").value==="winter"?"الشتوي":"غير محدد")+" | النتائج: "+list.length+" | المحدد فعلياً: "+selected.size;
@@ -779,7 +779,7 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
     const season=el("dcSea").value,ids=[...selected];
     if(!season)return toast("اختاري الصيفي أو الشتوي أولاً");
     if(!ids.length)return toast("لم تحددي أي منتج. ضعي علامة صح بجوار المنتج المطلوب.");
-    const chosen=products.filter(p=>ids.includes(String(p.id))&&(p.season||"winter")===season);
+    const chosen=products.filter(p=>ids.includes(String(p.id))&&(p.season||"")===season);
     if(chosen.length!==ids.length)return toast("تغيرت قائمة المنتجات؛ حدّثي الاختيارات مرة أخرى");
     if(!confirm((pct?"تطبيق خصم "+pct+"%":"إلغاء الخصم")+" على "+chosen.length+" منتج محدد من "+(season==="summer"?"الصيفي":"الشتوي")+" فقط؟"))return;
     const updates=[];
@@ -805,7 +805,7 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
 (function(){
   const CAT={Baby:"بيبي",Kids:"أطفال",Junior:"جونيور"},SEA={summer:"صيفي",winter:"شتوي"};
   let activeSeason="";
-  const sOf=p=>p.season||"winter";
+  const sOf=p=>p.season||"";
   const label=p=>(CAT[p.category]||p.category)+" "+(SEA[sOf(p)]||"");
 
   const st=document.createElement("style");
@@ -870,7 +870,7 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
     const r=await sb.from("products").select("id,season");
     if(r.error||!r.data)return;
     const m={};r.data.forEach(x=>m[x.id]=x.season);
-    products.forEach(p=>{p.season=m[p.id]||"winter"});
+    products.forEach(p=>{p.season=m[p.id]||""});
     renderProducts();
     if(isAdmin){try{renderAdmin()}catch(e){}}
   }
@@ -880,7 +880,7 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
   const catSel=document.querySelector("#productForm select[name=category]");
   if(catSel){
     const lab=document.createElement("label");
-    lab.innerHTML='الموسم<select name="season"><option value="winter">شتوي</option><option value="summer">صيفي</option></select>';
+    lab.innerHTML='الموسم *<select name="season" required><option value="">اختاري الموسم</option><option value="summer">صيفي</option><option value="winter">شتوي</option></select>';
     catSel.parentNode.insertAdjacentElement("afterend",lab);
   }
   const seasonSel=()=>document.querySelector("#productForm [name=season]");
@@ -895,7 +895,7 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
   const baseE=editProduct;
   editProduct=function(id){baseE(id);const p=products.find(x=>x.id===id),s=seasonSel();if(p&&s)s.value=sOf(p)};
   const baseReset=resetProductForm;
-  resetProductForm=function(){baseReset();const s=seasonSel();if(s)s.value="winter"};
+  resetProductForm=function(){baseReset();const s=seasonSel();if(s)s.value=""};
 
   /* تبويب مستقل لنقل منتجات محددة بين المواسم */
   const tabs=document.querySelector(".admin-tabs"),admin=document.getElementById("adminContent"),logout=document.getElementById("adminLogout");
@@ -915,7 +915,7 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
     admin.appendChild(ms);
     const q=id=>document.getElementById(id),picked=new Set();
     window.drawSeasonMove=drawMove;
-    function candidates(){const from=q("mvFrom").value;return from?products.filter(p=>(p.season||"winter")===from&&(!q("mvCat").value||p.category===q("mvCat").value)&&(!q("mvGen").value||p.gender===q("mvGen").value)):[]}
+    function candidates(){const from=q("mvFrom").value;return from?products.filter(p=>(p.season||"")===from&&(!q("mvCat").value||p.category===q("mvCat").value)&&(!q("mvGen").value||p.gender===q("mvGen").value)):[]}
     function drawMove(){const list=candidates();[...picked].forEach(id=>{if(!list.some(p=>p.id===id))picked.delete(id)});
       q("mvList").innerHTML=list.map(p=>'<label style="display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--line);border-radius:9px"><input type="checkbox" data-mvid="'+esc(p.id)+'" '+(picked.has(p.id)?"checked":"")+'><span>'+esc(p.name)+' <small style="color:var(--muted)">· '+esc(p.category||"")+' · '+esc(p.gender||"")+'</small></span></label>').join("")||'<p class="muted">لا توجد منتجات مطابقة.</p>';
       q("mvInfo").textContent="المنتجات الظاهرة: "+list.length+" | المحددة: "+picked.size;
@@ -930,9 +930,8 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
       if(from===to)return toast("الموسم الجديد لازم يكون مختلفاً عن الحالي");
       if(!ids.length)return toast("حددي منتجاً واحداً على الأقل");
       if(!confirm("نقل "+ids.length+" منتج من "+SEA[from]+" إلى "+SEA[to]+"؟"))return;
-      // المنتجات القديمة التي لا تحتوي على season تعامل كشتوية؛ لذلك يجب تضمين NULL عند النقل من الشتوي.
-      let query=sb.from("products").update({season:to,updated_at:new Date().toISOString()}).in("id",ids);
-      query=from==="winter"?query.or("season.eq.winter,season.is.null"):query.eq("season",from);
+      // لا نعامل الموسم الفارغ على أنه شتوي؛ لا يتم نقل إلا المنتجات المصنفة صراحةً.
+      const query=sb.from("products").update({season:to,updated_at:new Date().toISOString()}).in("id",ids).eq("season",from);
       const r=await query.select("id");
       if(r.error)return toast("فشل النقل: "+(r.error.message||"خطأ من قاعدة البيانات"));
       const moved=(r.data||[]).length;
@@ -966,8 +965,8 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
   const aliases={Baby:["baby","بيبي","رضع","رضيع"],Kids:["kids","kid","كيدز","أطفال","اطفال"],Junior:["junior","جونيور","محير","مراهقين"]};
   track.innerHTML=stages.map(([season,cat,title,age],i)=>{
    const candidates=products.filter(x=>x.active&&(aliases[cat]||[norm(cat)]).includes(norm(x.category)));
-   const pool=candidates.filter(x=>!x.season||norm(x.season)===norm(season)||norm(x.season)===(season==="summer"?"صيفي":"شتوي"));
-   const usable=(pool.length?pool:candidates).filter(x=>[x.image,...(x.variants||[]).flatMap(v=>[v.image,v.image2,v.image3])].some(Boolean));
+   const pool=candidates.filter(x=>norm(x.season)===norm(season)||norm(x.season)===(season==="summer"?"صيفي":"شتوي"));
+   const usable=pool.filter(x=>[x.image,...(x.variants||[]).flatMap(v=>[v.image,v.image2,v.image3])].some(Boolean));
    const product=usable[i%Math.max(usable.length,1)];
    const img=product?[product.image,...(product.variants||[]).flatMap(v=>[v.image,v.image2,v.image3])].find(Boolean)||"":"";
    return '<a class="fs-slide '+(i===at?'active':'')+'" href="?season='+season+'&category='+cat+'#shop">'+(img?'<img src="'+esc(img)+'" alt="'+esc(title)+'" loading="'+(i===0?'eager':'lazy')+'" onerror="this.style.display=\'none\'">':'<div style="height:100%;display:grid;place-items:center;background:linear-gradient(140deg,#f7e5ed,#e7edf7);color:#23451f;font-size:30px;font-weight:bold">أضيفي صور منتجات '+title+'</div>')+'<span class="fs-copy"><small>'+age+'</small><strong>تسوقي '+title+'</strong><em>تسوقي الآن ←</em></span></a>';
