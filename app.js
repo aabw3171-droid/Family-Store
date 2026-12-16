@@ -978,3 +978,61 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
  const oldLoad=loadData;loadData=async function(){const v=await oldLoad.apply(this,arguments);draw();show(at);return v};
  draw();restart();
 })();
+
+/* addon12: Sedra-inspired storefront layout */
+(function(){
+ const header=document.querySelector(".topbar"),hero=document.querySelector(".hero"),benefits=document.querySelector(".benefits"),carousel=document.querySelector(".fs-carousel"),categories=document.getElementById("categories");
+ if(!header||!carousel||!categories)return;
+ const css=document.createElement("style");
+ css.textContent=`
+ .fs-announcement{background:#25491f;color:#fff;text-align:center;padding:11px 14px;font-weight:700;font-size:14px;letter-spacing:.1px}
+ .fs-quickcats{display:flex;gap:10px;overflow-x:auto;padding:13px 14px 15px;background:#fff;scrollbar-width:none;border-bottom:1px solid #eee;direction:rtl}
+ .fs-quickcats::-webkit-scrollbar{display:none}
+ .fs-quickcat{display:flex;align-items:center;gap:9px;flex:0 0 auto;min-width:148px;padding:7px 12px 7px 8px;border:1px solid #e8e9e4;border-radius:40px;background:#fff;color:#25451f;text-decoration:none;font-weight:700;box-shadow:0 2px 9px #162e1510}
+ .fs-quickcat img{width:39px;height:39px;border-radius:50%;object-fit:cover;background:#f1f1ed}
+ .fs-quickcat span{white-space:nowrap}
+ .fs-quickcat.all{background:#25491f;color:#fff;border-color:#25491f}
+ .fs-quickcat.all b{display:grid;place-items:center;width:35px;height:35px;border-radius:50%;background:#ffffff24;font-size:19px}
+ .fs-carousel{max-width:760px;margin:22px auto 28px}
+ .fs-track{height:min(112vw,690px);min-height:390px;border-radius:28px}
+ .fs-slide img{object-position:center}
+ .fs-copy{bottom:30px}
+ #categories>.section-heading{display:none}
+ #categories{padding-top:12px}
+ .season-home-title{margin:18px auto 20px}
+ .season-main-card{min-height:128px}
+ @media(max-width:600px){
+  .topbar{position:relative}
+  .topbar nav{display:none}
+  .fs-announcement{font-size:13px;padding:10px}
+  .fs-quickcats{padding:11px 12px}
+  .fs-quickcat{min-width:138px}
+  .fs-carousel{margin:14px auto 22px;padding:0 12px}
+  .fs-track{height:112vw;min-height:390px;max-height:620px;border-radius:25px}
+  .fs-copy strong{font-size:30px}
+ }
+ `;
+ document.head.appendChild(css);
+ const bar=document.createElement("div");bar.className="fs-announcement";bar.textContent="فاملي ستور · ملابس أطفال من 6 شهور إلى 16 سنة · جملة وقطاعي";
+ header.insertAdjacentElement("beforebegin",bar);
+ const quick=document.createElement("nav");quick.className="fs-quickcats";quick.setAttribute("aria-label","تسوق حسب القسم");
+ const stages=[["summer","Baby","بيبي صيفي"],["summer","Kids","كيدز صيفي"],["summer","Junior","جونيور صيفي"],["winter","Baby","بيبي شتوي"],["winter","Kids","كيدز شتوي"],["winter","Junior","جونيور شتوي"]];
+ function paintQuick(){
+  const links=stages.map(([season,cat,name])=>{
+   const p=products.find(x=>x.active&&x.category===cat&&(x.season||"winter")===season);
+   const img=p?.variants?.find(v=>v.image)?.image||p?.image||"";
+   return '<a class="fs-quickcat" href="?season='+season+'&category='+cat+'#shop">'+(img?'<img src="'+esc(img)+'" alt="">':'<b>✦</b>')+'<span>'+name+'</span></a>';
+  }).join("");
+  quick.innerHTML='<a class="fs-quickcat all" href="#categories"><b>▦</b><span>كل الأقسام</span></a>'+links;
+ }
+ header.insertAdjacentElement("afterend",quick);
+ if(hero)hero.style.display="none";
+ if(benefits)benefits.style.display="grid";
+ header.insertAdjacentElement("afterend",quick);
+ quick.insertAdjacentElement("afterend",carousel);
+ paintQuick();
+ const oldLoad=loadData;
+ loadData=async function(){const value=await oldLoad.apply(this,arguments);paintQuick();return value};
+ const oldSeason=loadSeasons;
+ if(typeof oldSeason==="function"){const ignored=oldSeason;}
+})();
