@@ -938,14 +938,21 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
       if(!ids.length)return toast("حددي منتجاً واحداً على الأقل");
       const seasonName=v=>v==="unset"?"غير محدد":(SEA[v]||v);
       if(!confirm("تصنيف / نقل "+ids.length+" منتج من "+seasonName(from)+" إلى "+seasonName(to)+"؟"))return;
-      // عند اختيار غير محدد يتم حفظ الموسم كـ NULL.
-      let query=sb.from("products").update({season:to==="unset"?null:to,updated_at:new Date().toISOString()}).in("id",ids);
-      query=from==="unset"?query.or("season.is.null,season.eq.\"\""):query.eq("season",from);
-      const r=await query.select("id");
-      if(r.error)return toast("فشل النقل: "+(r.error.message||"خطأ من قاعدة البيانات"));
-      const moved=(r.data||[]).length;
-      if(moved!==ids.length)return toast("تم نقل "+moved+" من أصل "+ids.length+" فقط. راجعي صلاحيات التعديل أو تحديث الموسم.");
-      picked.clear();await loadData();drawMove();renderAdmin();toast("تم نقل "+moved+" منتج إلى "+seasonName(to));
+      // حفظ الموسم فقط؛ لا نفترض وجود عمود updated_at.
+      try{
+        let query=sb.from("products").update({season:to==="unset"?null:to}).in("id",ids);
+        // المنتجات غير المصنفة تم تهيئتها إلى NULL.
+        query=from==="unset"?query.is("season",null):query.eq("season",from);
+        const r=await query.select("id");
+        if(r.error)return toast("فشل النقل: "+(r.error.message||"خطأ من قاعدة البيانات"));
+        const moved=(r.data||[]).length;
+        if(moved!==ids.length)return toast("قاعدة البيانات أكدت نقل "+moved+" من أصل "+ids.length+". قد تمنع سياسة الصلاحيات تعديل بعض المنتجات.");
+        picked.clear();await loadData();await drawMove();renderAdmin();
+        toast("تم نقل "+moved+" منتج إلى "+seasonName(to));
+      }catch(err){
+        console.error("Season move failed",err);
+        toast("تعذر تنفيذ النقل: "+(err?.message||"خطأ غير معروف"));
+      }
     };
     mt.addEventListener("click",drawMove);
     mt.addEventListener("click",e=>{
