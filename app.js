@@ -937,3 +937,33 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
   }
   loadSeasons();
 })();
+
+/* addon11: rotating visual category ads */
+(function(){
+ const grid=document.querySelector(".category-grid");if(!grid)return;
+ const css=document.createElement("style");
+ css.textContent='.fs-carousel{position:relative;max-width:760px;margin:20px auto 28px;padding:0 8px}.fs-track{height:min(122vw,690px);min-height:390px;max-height:690px;position:relative;overflow:hidden;border-radius:26px;background:#eee;box-shadow:0 12px 30px #182c1818}.fs-slide{position:absolute;inset:0;display:block;opacity:0;visibility:hidden;transition:opacity .5s;color:white;text-decoration:none}.fs-slide.active{opacity:1;visibility:visible;z-index:1}.fs-slide img{width:100%;height:100%;object-fit:cover;display:block}.fs-slide:after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(transparent,#0009)}.fs-copy{position:absolute;z-index:2;bottom:26px;right:22px;left:22px;text-shadow:0 2px 8px #0009}.fs-copy small{display:inline-block;background:white;color:#23451f;border-radius:12px;padding:7px 13px;text-shadow:none}.fs-copy strong{display:block;font-size:clamp(26px,5vw,40px);margin:14px 0}.fs-copy em{display:inline-block;background:#23451f;border-radius:24px;padding:11px 22px;font-style:normal;font-weight:bold}.fs-dots{display:flex;justify-content:center;gap:9px;margin:14px}.fs-dots button{border:0;width:12px;height:7px;border-radius:9px;background:#c8cec4;padding:0}.fs-dots button.active{width:30px;background:#23451f}.fs-arrow{position:absolute;z-index:3;top:46%;border:0;border-radius:50%;width:40px;height:40px;background:#ffffffdd;color:#23451f;font-size:25px}.fs-prev{right:18px}.fs-next{left:18px}@media(max-width:600px){.fs-copy{bottom:20px;right:16px;left:16px}}';
+ document.head.appendChild(css);
+ const box=document.createElement("div");box.className="fs-carousel";
+ box.innerHTML='<div class="fs-track"></div><button class="fs-arrow fs-prev" aria-label="السابق">‹</button><button class="fs-arrow fs-next" aria-label="التالي">›</button><div class="fs-dots"></div>';
+ grid.parentNode.insertBefore(box,grid);
+ const track=box.querySelector(".fs-track"),dots=box.querySelector(".fs-dots");
+ const stages=[["summer","Baby","بيبي صيفي","من 6 شهور إلى سنتين"],["summer","Kids","كيدز صيفي","من 3 إلى 8 سنوات"],["summer","Junior","جونيور صيفي","من 9 إلى 16 سنة"],["winter","Baby","بيبي شتوي","من 6 شهور إلى سنتين"],["winter","Kids","كيدز شتوي","من 3 إلى 8 سنوات"],["winter","Junior","جونيور شتوي","من 9 إلى 16 سنة"]];
+ let at=0,clock;
+ function draw(){
+  track.innerHTML=stages.map(([season,cat,title,age],i)=>{
+   const p=products.find(x=>x.active&&x.category===cat&&(x.season||"winter")===season&&x.variants?.some(v=>v.image));
+   const img=p?.variants?.find(v=>v.image)?.image||p?.image||"";
+   return '<a class="fs-slide '+(i===at?'active':'')+'" href="?season='+season+'&category='+cat+'#shop">'+(img?'<img src="'+esc(img)+'" alt="'+esc(title)+'" loading="'+(i===0?'eager':'lazy')+'">':'<div style="height:100%;display:grid;place-items:center;background:linear-gradient(140deg,#f7e5ed,#e7edf7);color:#23451f;font-size:34px;font-weight:bold">Family Store</div>')+'<span class="fs-copy"><small>'+age+'</small><strong>تسوقي '+title+'</strong><em>تسوقي الآن ←</em></span></a>';
+  }).join("");
+  dots.innerHTML=stages.map((x,i)=>'<button type="button" aria-label="الشريحة '+(i+1)+'" data-i="'+i+'" class="'+(i===at?'active':'')+'"></button>').join("");
+  dots.querySelectorAll("button").forEach(b=>b.onclick=()=>{show(+b.dataset.i);restart()});
+ }
+ function show(n){at=(n+stages.length)%stages.length;track.querySelectorAll(".fs-slide").forEach((s,i)=>s.classList.toggle("active",i===at));dots.querySelectorAll("button").forEach((d,i)=>d.classList.toggle("active",i===at))}
+ function restart(){clearInterval(clock);clock=setInterval(()=>show(at+1),5000)}
+ box.querySelector(".fs-prev").onclick=()=>{show(at-1);restart()};
+ box.querySelector(".fs-next").onclick=()=>{show(at+1);restart()};
+ box.addEventListener("mouseenter",()=>clearInterval(clock));box.addEventListener("mouseleave",restart);
+ const oldLoad=loadData;loadData=async function(){const v=await oldLoad.apply(this,arguments);draw();show(at);return v};
+ draw();restart();
+})();
