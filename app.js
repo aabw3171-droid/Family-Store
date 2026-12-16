@@ -916,7 +916,8 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
     const q=id=>document.getElementById(id),picked=new Set();
     let moveRows=[];
     window.drawSeasonMove=drawMove;
-    function seasonKey(v){const s=String(v||"").trim().toLowerCase();if(s==="summer"||s.includes("صيف"))return "summer";if(s==="winter"||s.includes("شت")||s.includes("winter"))return "winter";return "unset"}\n    function candidates(){const from=q("mvFrom").value;return from?moveRows.filter(p=>(from==="unset"?seasonKey(p.season)==="unset":seasonKey(p.season)===from)&&(!q("mvCat").value||String(p.category||"").toLowerCase()===q("mvCat").value.toLowerCase())&&(!q("mvGen").value||String(p.gender||"")===q("mvGen").value)):[]}
+    function seasonKey(v){const s=String(v||"").trim().toLowerCase();if(s==="summer"||s.includes("صيف"))return "summer";if(s==="winter"||s.includes("شت")||s.includes("winter"))return "winter";return "unset"}
+    function candidates(){const from=q("mvFrom").value;return from?moveRows.filter(p=>(from==="unset"?seasonKey(p.season)==="unset":seasonKey(p.season)===from)&&(!q("mvCat").value||String(p.category||"").toLowerCase()===q("mvCat").value.toLowerCase())&&(!q("mvGen").value||String(p.gender||"")===q("mvGen").value)):[]}
     async function drawMove(){
       q("mvInfo").textContent="جارٍ تحميل المنتجات من قاعدة البيانات...";
       const fresh=await sb.from("products").select("id,name,season,category,gender,retail_price").order("created_at",{ascending:false});
