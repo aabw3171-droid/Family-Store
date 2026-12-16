@@ -37,7 +37,7 @@ async function loadData(){
  const err=p.error||v.error||s.error;
  if(err){console.warn(err);$("#productGrid").innerHTML='<div class="empty">تعذر تحميل المنتجات حالياً. حاولي مرة أخرى بعد قليل.</div>';return}
  const map={};
- products=p.data.map(r=>{const o={id:r.id,name:r.name,price:Number(r.retail_price),wholesalePrice:Number(r.wholesale_price),wholesaleMin:r.wholesale_min||1,category:r.category,gender:r.gender,description:r.description||"",featured:!!r.featured,active:r.is_active!==false,image:r.image_url||"",variants:[]};map[o.id]=o;return o});
+ products=p.data.map(r=>{const o={id:r.id,name:r.name,price:Number(r.retail_price),wholesalePrice:Number(r.wholesale_price),wholesaleMin:r.wholesale_min||1,category:r.category,gender:r.gender,season:r.season||"",description:r.description||"",featured:!!r.featured,active:r.is_active!==false,image:r.image_url||"",variants:[]};map[o.id]=o;return o});
  const vmap={};
  v.data.forEach(r=>{const pr=map[r.product_id];if(!pr)return;const o={id:r.id,color:r.color_name,image:r.image_url||"",image2:r.image_url2||"",image3:r.image_url3||"",sizes:{}};pr.variants.push(o);vmap[r.id]=o});
  s.data.forEach(r=>{let o=r.variant_id?vmap[r.variant_id]:(map[r.product_id]?.variants[0]);if(o)o.sizes[r.size_label]=Number(r.stock)});
