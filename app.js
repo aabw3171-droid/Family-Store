@@ -914,15 +914,21 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
 <button class="primary-btn" id="mvGo" type="button">نقل المنتجات المحددة</button>`;
     admin.appendChild(ms);
     const q=id=>document.getElementById(id),picked=new Set();
+    let moveRows=[];
     window.drawSeasonMove=drawMove;
-    function candidates(){const from=q("mvFrom").value;return from?products.filter(p=>(from==="unset"?!p.season:p.season===from)&&(!q("mvCat").value||p.category===q("mvCat").value)&&(!q("mvGen").value||p.gender===q("mvGen").value)):[]}
-    function drawMove(){const list=candidates();[...picked].forEach(id=>{if(!list.some(p=>p.id===id))picked.delete(id)});
-      q("mvList").innerHTML=list.map(p=>'<label style="display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--line);border-radius:9px"><input type="checkbox" data-mvid="'+esc(p.id)+'" '+(picked.has(p.id)?"checked":"")+'><span>'+esc(p.name)+' <small style="color:var(--muted)">· '+esc(p.category||"")+' · '+esc(p.gender||"")+'</small></span></label>').join("")||'<p class="muted">لا توجد منتجات مطابقة.</p>';
-      q("mvInfo").textContent="المنتجات الظاهرة: "+list.length+" | المحددة: "+picked.size;
+    function candidates(){const from=q("mvFrom").value;return from?moveRows.filter(p=>(from==="unset"?(p.season===null||p.season===""):p.season===from)&&(!q("mvCat").value||p.category===q("mvCat").value)&&(!q("mvGen").value||p.gender===q("mvGen").value)):[]}
+    async function drawMove(){
+      q("mvInfo").textContent="جارٍ تحميل المنتجات من قاعدة البيانات...";
+      const fresh=await sb.from("products").select("id,name,season,category,gender,retail_price").order("created_at",{ascending:false});
+      if(fresh.error){q("mvInfo").textContent="تعذر تحميل المنتجات: "+(fresh.error.message||"خطأ اتصال");q("mvList").innerHTML="";return}
+      moveRows=fresh.data||[];
+      const list=candidates();[...picked].forEach(id=>{if(!list.some(p=>String(p.id)===String(id)))picked.delete(id)});
+      q("mvList").innerHTML=list.map(p=>'<label style="display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--line);border-radius:9px"><input type="checkbox" data-mvid="'+esc(p.id)+'" '+(picked.has(String(p.id))?"checked":"")+'><span>'+esc(p.name)+' <small style="color:var(--muted)">· '+esc(p.category||"")+' · '+esc(p.gender||"")+' · '+money(Number(p.retail_price)||0)+'</small></span></label>').join("")||'<p class="muted">لا توجد منتجات مطابقة.</p>';
+      q("mvInfo").textContent="إجمالي المنتجات بقاعدة البيانات: "+moveRows.length+" | المنتجات الظاهرة: "+list.length+" | المحددة: "+picked.size;
     }
-    ["mvFrom","mvCat","mvGen"].forEach(id=>q(id).onchange=drawMove);
-    q("mvList").addEventListener("change",e=>{const x=e.target.closest("[data-mvid]");if(!x)return;x.checked?picked.add(x.dataset.mvid):picked.delete(x.dataset.mvid);drawMove()});
-    q("mvAll").onclick=()=>{candidates().forEach(p=>picked.add(p.id));drawMove()};
+    ["mvFrom","mvCat","mvGen"].forEach(id=>q(id).onchange=()=>{picked.clear();drawMove()});
+    q("mvList").addEventListener("change",e=>{const x=e.target.closest("[data-mvid]");if(!x)return;x.checked?picked.add(String(x.dataset.mvid)):picked.delete(String(x.dataset.mvid));drawMove()});
+    q("mvAll").onclick=()=>{candidates().forEach(p=>picked.add(String(p.id)));drawMove()};
     q("mvNone").onclick=()=>{picked.clear();drawMove()};
     q("mvGo").onclick=async()=>{
       const from=q("mvFrom").value,to=q("mvTo").value,ids=[...picked];
