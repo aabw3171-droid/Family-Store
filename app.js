@@ -905,7 +905,7 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
     ms.innerHTML=`<h3>نقل منتجات بين المواسم</h3><p class="muted">اختاري الموسم الحالي للمنتجات، ثم حددي المنتجات بالاسم، وبعدها اختاري الموسم الجديد. النقل لا يغير الأسعار أو المخزون.</p>
 <div class="form-grid">
 <label>الموسم الحالي *<select id="mvFrom"><option value="">اختاري الموسم الحالي</option><option value="summer">الصيفي</option><option value="winter">الشتوي</option><option value="unset">غير محدد</option></select></label>
-<label>النقل إلى *<select id="mvTo"><option value="">اختاري الموسم الجديد</option><option value="summer">الصيفي</option><option value="winter">الشتوي</option></select></label>
+<label>النقل إلى *<select id="mvTo"><option value="">اختاري الموسم الجديد</option><option value="summer">الصيفي</option><option value="winter">الشتوي</option><option value="unset">غير محدد</option></select></label>
 <label>القسم<select id="mvCat"><option value="">كل الأقسام</option><option value="Baby">بيبي</option><option value="Kids">أطفال</option><option value="Junior">جونيور</option></select></label>
 <label>النوع<select id="mvGen"><option value="">الكل</option><option>بناتي</option><option>ولادي</option><option>مشترك</option></select></label>
 </div>
@@ -936,15 +936,16 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
       if(!from||!to)return toast("اختاري الموسم الحالي والموسم الجديد");
       if(from===to)return toast("الموسم الجديد لازم يكون مختلفاً عن الحالي");
       if(!ids.length)return toast("حددي منتجاً واحداً على الأقل");
-      if(!confirm("تصنيف / نقل "+ids.length+" منتج من "+(from==="unset"?"غير محدد":SEA[from])+" إلى "+SEA[to]+"؟"))return;
-      // الموسم غير المحدد هو NULL فقط، ولا يُعامل كشتوي.
-      let query=sb.from("products").update({season:to,updated_at:new Date().toISOString()}).in("id",ids);
+      const seasonName=v=>v==="unset"?"غير محدد":(SEA[v]||v);
+      if(!confirm("تصنيف / نقل "+ids.length+" منتج من "+seasonName(from)+" إلى "+seasonName(to)+"؟"))return;
+      // عند اختيار غير محدد يتم حفظ الموسم كـ NULL.
+      let query=sb.from("products").update({season:to==="unset"?null:to,updated_at:new Date().toISOString()}).in("id",ids);
       query=from==="unset"?query.or("season.is.null,season.eq.\"\""):query.eq("season",from);
       const r=await query.select("id");
       if(r.error)return toast("فشل النقل: "+(r.error.message||"خطأ من قاعدة البيانات"));
       const moved=(r.data||[]).length;
       if(moved!==ids.length)return toast("تم نقل "+moved+" من أصل "+ids.length+" فقط. راجعي صلاحيات التعديل أو تحديث الموسم.");
-      picked.clear();await loadData();drawMove();renderAdmin();toast("تم نقل "+moved+" منتج إلى "+SEA[to]);
+      picked.clear();await loadData();drawMove();renderAdmin();toast("تم نقل "+moved+" منتج إلى "+seasonName(to));
     };
     mt.addEventListener("click",drawMove);
     mt.addEventListener("click",e=>{
