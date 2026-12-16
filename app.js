@@ -809,26 +809,27 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
   const label=p=>(CAT[p.category]||p.category)+" "+(SEA[sOf(p)]||"");
 
   const st=document.createElement("style");
-  st.textContent=".category-grid.six{grid-template-columns:repeat(3,1fr);gap:14px}.category-grid.six .category-tile{height:150px}.category-grid.six .category-tile strong{font-size:24px}.category-tile.summer{filter:saturate(1.15) brightness(1.08)}.season-label{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted)}.season-label select{border:1px solid var(--line);border-radius:20px;padding:7px 10px;background:#fff;color:var(--ink)}@media(max-width:760px){.category-grid.six{grid-template-columns:repeat(2,1fr)}.category-grid.six .category-tile{height:115px;padding:14px}.category-grid.six .category-tile strong{font-size:19px}}";
+  st.textContent=".category-grid.season-groups{display:grid;grid-template-columns:1fr;gap:20px}.season-group{padding:20px;border-radius:18px;background:#fff7f1;border:1px solid #f3e2d6}.season-group.winter{background:#f0f5fc;border-color:#dce6f3}.season-group h3{margin:0 0 14px;font-size:22px;color:var(--ink)}.season-stages{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.season-stages .category-tile{display:flex;flex-direction:column;justify-content:center;gap:8px;text-decoration:none;min-height:120px}.season-stages .category-tile strong{font-size:22px}.season-label{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted)}.season-label select{border:1px solid var(--line);border-radius:20px;padding:7px 10px;background:#fff;color:var(--ink)}@media(max-width:760px){.season-stages{grid-template-columns:1fr}.season-stages .category-tile{min-height:90px}}";
   document.head.appendChild(st);
 
   visibleProducts=function(){return products.filter(p=>p.active&&(!activeSeason||sOf(p)===activeSeason))};
 
+  const routeParams=new URLSearchParams(location.search);
+  if(["summer","winter"].includes(routeParams.get("season")))activeSeason=routeParams.get("season");
+  if(["Baby","Kids","Junior"].includes(routeParams.get("category")))activeCategory=routeParams.get("category");
   const grid=document.querySelector(".category-grid");
   if(grid){
-    grid.classList.add("six");
-    const defs=[["Baby","baby","BABY","من 6 شهور إلى سنتين"],["Kids","kids","KIDS","من 3 إلى 8 سنوات"],["Junior","junior","JUNIOR","من 9 إلى 16 سنة"]];
-    let h="",n=1;
-    [["summer","SUMMER"],["winter","WINTER"]].forEach(([s,S])=>defs.forEach(([c,cl,C,sm])=>{
-      h+=`<button type="button" data-cat="${c}" data-season="${s}" class="category-tile ${cl} ${s}"><span>0${n++} / ${C} · ${S}</span><strong>${CAT[c]} ${SEA[s]}</strong><small>${sm}</small></button>`;
-    }));
-    grid.innerHTML=h;
-    grid.querySelectorAll(".category-tile").forEach(b=>b.onclick=()=>{
-      activeCategory=b.dataset.cat;activeSeason=b.dataset.season;activeFilter="الكل";
-      document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x.dataset.filter==="الكل"));
-      const sf=document.getElementById("seasonFilter");if(sf)sf.value=activeSeason;
-      document.getElementById("shop").scrollIntoView();renderProducts();
+    grid.classList.add("season-groups");
+    const defs=[["Baby","baby","بيبي","من 6 شهور إلى سنتين"],["Kids","kids","كيدز","من 3 إلى 8 سنوات"],["Junior","junior","جونيور","من 9 إلى 16 سنة"]];
+    let h="";
+    [["summer","الصيفي","☀️"],["winter","الشتوي","❄️"]].forEach(([s,title,ico])=>{
+      h+=`<section class="season-group ${s}"><h3>${ico} قسم ${title}</h3><div class="season-stages">`;
+      defs.forEach(([cat,cl,name,ages])=>{
+        h+=`<a class="category-tile ${cl}" href="?season=${s}&category=${cat}#shop"><span>FAMILYSTORE</span><strong>${name}</strong><small>${ages}</small></a>`;
+      });
+      h+="</div></section>";
     });
+    grid.innerHTML=h;
   }
   const fb=document.querySelector(".filters");
   if(fb){
