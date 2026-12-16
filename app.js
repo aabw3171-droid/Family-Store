@@ -962,10 +962,15 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
  const stages=[["summer","Baby","بيبي صيفي","من 6 شهور إلى سنتين"],["summer","Kids","كيدز صيفي","من 3 إلى 8 سنوات"],["summer","Junior","جونيور صيفي","من 9 إلى 16 سنة"],["winter","Baby","بيبي شتوي","من 6 شهور إلى سنتين"],["winter","Kids","كيدز شتوي","من 3 إلى 8 سنوات"],["winter","Junior","جونيور شتوي","من 9 إلى 16 سنة"]];
  let at=0,clock;
  function draw(){
+  const norm=v=>String(v||"").trim().toLowerCase();
+  const aliases={Baby:["baby","بيبي","رضع","رضيع"],Kids:["kids","kid","كيدز","أطفال","اطفال"],Junior:["junior","جونيور","محير","مراهقين"]};
   track.innerHTML=stages.map(([season,cat,title,age],i)=>{
-   const p=products.find(x=>x.active&&x.category===cat&&(x.season||"winter")===season&&x.variants?.some(v=>v.image));
-   const img=p?.variants?.find(v=>v.image)?.image||p?.image||"";
-   return '<a class="fs-slide '+(i===at?'active':'')+'" href="?season='+season+'&category='+cat+'#shop">'+(img?'<img src="'+esc(img)+'" alt="'+esc(title)+'" loading="'+(i===0?'eager':'lazy')+'">':'<div style="height:100%;display:grid;place-items:center;background:linear-gradient(140deg,#f7e5ed,#e7edf7);color:#23451f;font-size:34px;font-weight:bold">Family Store</div>')+'<span class="fs-copy"><small>'+age+'</small><strong>تسوقي '+title+'</strong><em>تسوقي الآن ←</em></span></a>';
+   const candidates=products.filter(x=>x.active&&(aliases[cat]||[norm(cat)]).includes(norm(x.category)));
+   const pool=candidates.filter(x=>!x.season||norm(x.season)===norm(season)||norm(x.season)===(season==="summer"?"صيفي":"شتوي"));
+   const usable=(pool.length?pool:candidates).filter(x=>[x.image,...(x.variants||[]).flatMap(v=>[v.image,v.image2,v.image3])].some(Boolean));
+   const product=usable[i%Math.max(usable.length,1)];
+   const img=product?[product.image,...(product.variants||[]).flatMap(v=>[v.image,v.image2,v.image3])].find(Boolean)||"":"";
+   return '<a class="fs-slide '+(i===at?'active':'')+'" href="?season='+season+'&category='+cat+'#shop">'+(img?'<img src="'+esc(img)+'" alt="'+esc(title)+'" loading="'+(i===0?'eager':'lazy')+'" onerror="this.style.display=\'none\'">':'<div style="height:100%;display:grid;place-items:center;background:linear-gradient(140deg,#f7e5ed,#e7edf7);color:#23451f;font-size:30px;font-weight:bold">أضيفي صور منتجات '+title+'</div>')+'<span class="fs-copy"><small>'+age+'</small><strong>تسوقي '+title+'</strong><em>تسوقي الآن ←</em></span></a>';
   }).join("");
   dots.innerHTML=stages.map((x,i)=>'<button type="button" aria-label="الشريحة '+(i+1)+'" data-i="'+i+'" class="'+(i===at?'active':'')+'"></button>').join("");
   dots.querySelectorAll("button").forEach(b=>b.onclick=()=>{show(+b.dataset.i);restart()});
