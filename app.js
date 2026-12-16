@@ -904,7 +904,7 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
     const ms=document.createElement("section");ms.id="moveTab";ms.hidden=true;
     ms.innerHTML=`<h3>نقل منتجات بين المواسم</h3><p class="muted">اختاري الموسم الحالي للمنتجات، ثم حددي المنتجات بالاسم، وبعدها اختاري الموسم الجديد. النقل لا يغير الأسعار أو المخزون.</p>
 <div class="form-grid">
-<label>الموسم الحالي *<select id="mvFrom"><option value="">اختاري الموسم الحالي</option><option value="summer">الصيفي</option><option value="winter">الشتوي</option></select></label>
+<label>الموسم الحالي *<select id="mvFrom"><option value="">اختاري الموسم الحالي</option><option value="summer">الصيفي</option><option value="winter">الشتوي</option><option value="unset">غير محدد</option></select></label>
 <label>النقل إلى *<select id="mvTo"><option value="">اختاري الموسم الجديد</option><option value="summer">الصيفي</option><option value="winter">الشتوي</option></select></label>
 <label>القسم<select id="mvCat"><option value="">كل الأقسام</option><option value="Baby">بيبي</option><option value="Kids">أطفال</option><option value="Junior">جونيور</option></select></label>
 <label>النوع<select id="mvGen"><option value="">الكل</option><option>بناتي</option><option>ولادي</option><option>مشترك</option></select></label>
@@ -915,7 +915,7 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
     admin.appendChild(ms);
     const q=id=>document.getElementById(id),picked=new Set();
     window.drawSeasonMove=drawMove;
-    function candidates(){const from=q("mvFrom").value;return from?products.filter(p=>(p.season||"")===from&&(!q("mvCat").value||p.category===q("mvCat").value)&&(!q("mvGen").value||p.gender===q("mvGen").value)):[]}
+    function candidates(){const from=q("mvFrom").value;return from?products.filter(p=>(from==="unset"?!p.season:p.season===from)&&(!q("mvCat").value||p.category===q("mvCat").value)&&(!q("mvGen").value||p.gender===q("mvGen").value)):[]}
     function drawMove(){const list=candidates();[...picked].forEach(id=>{if(!list.some(p=>p.id===id))picked.delete(id)});
       q("mvList").innerHTML=list.map(p=>'<label style="display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--line);border-radius:9px"><input type="checkbox" data-mvid="'+esc(p.id)+'" '+(picked.has(p.id)?"checked":"")+'><span>'+esc(p.name)+' <small style="color:var(--muted)">· '+esc(p.category||"")+' · '+esc(p.gender||"")+'</small></span></label>').join("")||'<p class="muted">لا توجد منتجات مطابقة.</p>';
       q("mvInfo").textContent="المنتجات الظاهرة: "+list.length+" | المحددة: "+picked.size;
@@ -929,9 +929,10 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
       if(!from||!to)return toast("اختاري الموسم الحالي والموسم الجديد");
       if(from===to)return toast("الموسم الجديد لازم يكون مختلفاً عن الحالي");
       if(!ids.length)return toast("حددي منتجاً واحداً على الأقل");
-      if(!confirm("نقل "+ids.length+" منتج من "+SEA[from]+" إلى "+SEA[to]+"؟"))return;
-      // لا نعامل الموسم الفارغ على أنه شتوي؛ لا يتم نقل إلا المنتجات المصنفة صراحةً.
-      const query=sb.from("products").update({season:to,updated_at:new Date().toISOString()}).in("id",ids).eq("season",from);
+      if(!confirm("تصنيف / نقل "+ids.length+" منتج من "+(from==="unset"?"غير محدد":SEA[from])+" إلى "+SEA[to]+"؟"))return;
+      // الموسم غير المحدد هو NULL فقط، ولا يُعامل كشتوي.
+      let query=sb.from("products").update({season:to,updated_at:new Date().toISOString()}).in("id",ids);
+      query=from==="unset"?query.is("season",null):query.eq("season",from);
       const r=await query.select("id");
       if(r.error)return toast("فشل النقل: "+(r.error.message||"خطأ من قاعدة البيانات"));
       const moved=(r.data||[]).length;
