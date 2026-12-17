@@ -262,7 +262,7 @@ $("#saveSettings").onclick=async()=>{
 
 $("#year").textContent=new Date().getFullYear();
 renderCart();
-Promise.all([loadData(),loadSettings()]);
+Promise.resolve().then(()=>Promise.all([loadData(),loadSettings()]));
 /* ============ استيراد منتجات من Excel / CSV ============ */
 (function(){
  const XLSX_URL="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
