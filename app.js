@@ -839,6 +839,18 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
       });
     }
     grid.innerHTML=h;
+    const shareBox=document.createElement("div");
+    shareBox.className="fs-category-share";
+    shareBox.innerHTML='<strong>روابط مشاركة الأقسام</strong><p>انسخي رابط القسم وانشريه على فيسبوك أو واتساب؛ وعند فتحه ينتقل العميل مباشرة إلى القسم.</p>'+defs.map(([cat,cl,name])=>'<div class="fs-share-row"><span>'+name+'</span><a href="'+cat.toLowerCase()+'.html">فتح رابط المشاركة</a><button type="button" data-share-url="'+cat.toLowerCase()+'.html">نسخ الرابط</button></div>').join("");
+    grid.insertAdjacentElement("afterend",shareBox);
+    const shareStyle=document.createElement("style");
+    shareStyle.textContent='.fs-category-share{margin:18px 0 4px;padding:18px;border:1px solid #f1dce7;border-radius:14px;background:#fffafd}.fs-category-share>strong{color:#12366d;font-size:16px}.fs-category-share>p{font-size:12px;color:#78817d;margin:5px 0 12px}.fs-share-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid #f1dce7}.fs-share-row span{font-weight:800}.fs-share-row a,.fs-share-row button{border:0;border-radius:7px;padding:8px 11px;background:#12366d;color:white;font:inherit;font-size:11px;text-decoration:none}.fs-share-row button{background:#f2e7ef;color:#12366d}@media(max-width:480px){.fs-share-row{flex-wrap:wrap}.fs-share-row span{width:100%}}';
+    document.head.appendChild(shareStyle);
+    shareBox.querySelectorAll("[data-share-url]").forEach(btn=>btn.addEventListener("click",async()=>{
+      const url=new URL(btn.dataset.shareUrl,location.href).href;
+      try{await navigator.clipboard.writeText(url);toast("تم نسخ رابط القسم");}
+      catch(e){window.prompt("انسخي رابط القسم:",url);}
+    }));
     const carousel=document.querySelector(".fs-carousel");
     if(carousel)carousel.style.display=showStages?"none":"";
   }
