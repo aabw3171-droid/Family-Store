@@ -21,3 +21,10 @@
 #shareTab .share-admin-list input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;direction:ltr;text-align:left;background:#f8faf9;font-size:12px}
 #shareTab .share-admin-list button{white-space:nowrap}
 @media(max-width:560px){#shareTab .share-admin-list>div{grid-template-columns:1fr}#shareTab .share-admin-list button{width:100%}}
+
+/* Final visibility/layout fix for admin category share panel */
+#shareTab:not([hidden]){display:block!important;visibility:visible!important;min-height:180px;opacity:1}
+#shareTab:not([hidden]) .share-admin-list{display:grid!important;visibility:visible!important;min-height:120px}
+#shareTab:not([hidden]) .share-admin-list>div{display:grid!important;visibility:visible!important;grid-template-columns:75px minmax(0,1fr) auto!important}
+#shareTab:not([hidden]) .share-admin-list input,#shareTab:not([hidden]) .share-admin-list button{display:block!important;visibility:visible!important}
+@media(max-width:560px){#shareTab:not([hidden]) .share-admin-list>div{grid-template-columns:minmax(0,1fr)!important}#shareTab:not([hidden]) .share-admin-list input,#shareTab:not([hidden]) .share-admin-list button{width:100%!important}}
