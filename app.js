@@ -149,7 +149,7 @@ $("#adminLoginBtn").onclick=async()=>{
  await enterAdmin();
 };
 $("#adminLogout").onclick=async()=>{if(sb)await sb.auth.signOut();isAdmin=false;$("#adminLogin").hidden=false;$("#adminContent").hidden=true;await loadData()};
-$(".admin-tabs button[data-tab]").forEach(b=>b.onclick=()=>{$(".admin-tabs button[data-tab]").forEach(x=>x.classList.remove("active"));b.classList.add("active");["productsTab","ordersTab","settingsTab","shippingTab","discountTab","moveTab","shareTab"].forEach(id=>{const el=$("#"+id);if(el)el.hidden=id!==b.dataset.tab});if(b.dataset.tab!=="shareTab"&&b.dataset.tab!=="moveTab")renderAdmin()});
+$$(".admin-tabs button[data-tab]").forEach(b=>b.onclick=()=>{$$(".admin-tabs button[data-tab]").forEach(x=>x.classList.remove("active"));b.classList.add("active");["productsTab","ordersTab","settingsTab","shippingTab","discountTab","moveTab","shareTab"].forEach(id=>{const el=$("#"+id);if(el)el.hidden=id!==b.dataset.tab});if(b.dataset.tab!=="shareTab"&&b.dataset.tab!=="moveTab")renderAdmin()});
 
 /* ---- نموذج المنتج: ألوان + صورة لكل لون + مجموعة مقاسات ---- */
 const newVariant=()=>({color:"",image:"",image2:"",image3:"",set:"custom",sizes:{},busy:false});
