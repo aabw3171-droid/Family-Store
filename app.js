@@ -534,7 +534,7 @@ Promise.resolve().then(()=>Promise.all([loadData(),loadSettings()]));
     const g=document.getElementById("shipGrid");if(!g||g.dataset.done&&document.activeElement&&g.contains(document.activeElement))return;
     g.innerHTML=Object.keys(DEFAULT_SHIP).map(k=>`<label>${esc(k)}<input type="number" min="1" data-g="${esc(k)}" value="${SHIPPING[k]}"></label>`).join("");g.dataset.done="1";
   }
-  const all=["productsTab","ordersTab","settingsTab","shippingTab"];
+  const all=["productsTab","ordersTab","settingsTab","shippingTab","shareTab"];
   document.querySelectorAll(".admin-tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{
     all.forEach(id=>{const e=document.getElementById(id);if(e)e.hidden=id!==b.dataset.tab});
     document.querySelectorAll(".admin-tabs button[data-tab]").forEach(x=>x.classList.toggle("active",x===b));
@@ -1068,3 +1068,6 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
  const oldSeason=loadSeasons;
  if(typeof oldSeason==="function"){const ignored=oldSeason;}
 })();
+
+/* أدوات نسخ روابط الأقسام من لوحة الإدارة */
+document.addEventListener("click",async function(e){const b=e.target.closest("[data-copy-url]");if(!b)return;const url=b.getAttribute("data-copy-url");try{await navigator.clipboard.writeText(url);toast("تم نسخ الرابط");}catch(_){window.prompt("انسخ الرابط:",url);}});
