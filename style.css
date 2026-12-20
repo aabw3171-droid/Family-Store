@@ -10,3 +10,14 @@
 
 /* فصل مدخل الإدارة عن واجهة العميل؛ الإدارة لها تطبيق مستقل */
 .header-actions #adminOpen{display:none!important}
+
+
+/* Admin section sharing panel */
+#shareTab[hidden]{display:none!important}
+#shareTab:not([hidden]){display:block!important}
+#shareTab .share-admin-list{display:grid;grid-template-columns:1fr;gap:12px;margin-top:18px}
+#shareTab .share-admin-list>div{display:grid;grid-template-columns:75px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+#shareTab .share-admin-list b{color:var(--green)}
+#shareTab .share-admin-list input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;direction:ltr;text-align:left;background:#f8faf9;font-size:12px}
+#shareTab .share-admin-list button{white-space:nowrap}
+@media(max-width:560px){#shareTab .share-admin-list>div{grid-template-columns:1fr}#shareTab .share-admin-list button{width:100%}}
