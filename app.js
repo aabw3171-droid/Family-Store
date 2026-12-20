@@ -796,7 +796,7 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
   el("dcClear").onclick=()=>applyDiscount(0);
   // التقاط التبويبات قبل معالجات النسخة القديمة حتى تفتح كل الأقسام الجديدة بشكل صحيح
   tabs.addEventListener("click",e=>{const btn=e.target.closest("button[data-tab]");if(!btn)return;e.preventDefault();e.stopImmediatePropagation();
-    const id=btn.dataset.tab;["productsTab","ordersTab","settingsTab","shippingTab","discountTab","moveTab"].forEach(k=>{const node=document.getElementById(k);if(node)node.hidden=k!==id});
+    const id=btn.dataset.tab;["productsTab","ordersTab","settingsTab","shippingTab","discountTab","moveTab","shareTab"].forEach(k=>{const node=document.getElementById(k);if(node)node.hidden=k!==id});
     tabs.querySelectorAll("button[data-tab]").forEach(x=>x.classList.toggle("active",x===btn));
     if(id==="discountTab")draw();if(id==="moveTab"&&window.drawSeasonMove)window.drawSeasonMove();
   },true);
