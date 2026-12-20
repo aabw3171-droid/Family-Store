@@ -1059,3 +1059,22 @@ ${p.description?`<p style="font-size:13px;color:var(--muted);margin:6px 0">${esc
 
 /* أدوات نسخ روابط الأقسام من لوحة الإدارة */
 document.addEventListener("click",async function(e){const b=e.target.closest("[data-copy-url]");if(!b)return;const url=b.getAttribute("data-copy-url");try{await navigator.clipboard.writeText(url);toast("تم نسخ الرابط");}catch(_){window.prompt("انسخ الرابط:",url);}});
+
+
+/* FS_ADMIN_SHARE_PANEL_V1: إدارة روابط مشاركة الأقسام داخل لوحة الإدارة فقط */
+(function(){
+ function install(){
+  const tabs=document.querySelector(".admin-tabs"),content=document.getElementById("adminContent");
+  if(!tabs||!content||document.getElementById("shareTab"))return;
+  const tab=tabs.querySelector('[data-tab="shareTab"]');
+  if(!tab)return;
+  const sec=document.createElement("section");sec.id="shareTab";sec.hidden=true;
+  const base="https://aabw3171-droid.github.io/Family-Store/";
+  const items=[["Baby","بيبي","baby.html"],["Kids","أطفال","kids.html"],["Junior","جونيور","junior.html"]];
+  sec.innerHTML='<h3>مشاركة الأقسام</h3><p class="muted">انسخي رابط القسم وانشريه على فيسبوك أو واتساب. كل رابط يفتح القسم نفسه مباشرة.</p><div class="fs-admin-share-list">'+items.map(([key,label,file])=>'<div class="fs-admin-share-row"><div><b>'+label+'</b><small>'+key+'</small></div><input readonly value="'+base+file+'" aria-label="رابط قسم '+label+'"><button type="button" class="primary-btn" data-copy-url="'+base+file+'">نسخ الرابط</button></div>').join("")+'</div>';
+  content.appendChild(sec);
+  const style=document.createElement("style");style.textContent='.fs-admin-share-list{display:grid;gap:12px}.fs-admin-share-row{display:grid;grid-template-columns:75px minmax(0,1fr) auto;gap:9px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px}.fs-admin-share-row small{display:block;color:var(--muted);font-size:11px}.fs-admin-share-row input{min-width:0;width:100%;direction:ltr;text-align:left;border:1px solid var(--line);border-radius:7px;padding:9px;font-size:11px}.fs-admin-share-row button{margin:0;padding:9px 12px;white-space:nowrap}@media(max-width:520px){.fs-admin-share-row{grid-template-columns:1fr auto}.fs-admin-share-row input{grid-column:1/-1;grid-row:2}.fs-admin-share-row button{grid-column:2;grid-row:1}}';document.head.appendChild(style);
+  tab.addEventListener("click",()=>{["productsTab","ordersTab","settingsTab","shippingTab","shareTab","moveTab"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=id!=="shareTab"});tabs.querySelectorAll("button[data-tab]").forEach(b=>b.classList.toggle("active",b===tab));});
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install);else install();
+})();
