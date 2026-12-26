@@ -125,7 +125,25 @@
 <label class="span2">وصف مختصر<input name="description"></label><label class="check"><input type="checkbox" name="featured"> الأكثر مبيعاً</label><label class="check"><input type="checkbox" name="active" checked> ظاهر في المتجر</label><button class="primary-btn span2" type="submit">حفظ المنتج</button></form><div id="adminProducts"></div></section>
 <section id="ordersTab" hidden><h3>الطلبات المسجلة</h3><div id="adminOrders"></div><button class="secondary-btn" id="exportOrders">تصدير الطلبات CSV</button></section>
 <section id="settingsTab" hidden><h3>إعدادات المتجر</h3><label>رقم واتساب بصيغة دولية بدون +<input id="whatsappNumber" placeholder="201xxxxxxxxx"></label><p class="muted">تكلفة الشحن قابلة للتعديل من جدول المحافظات داخل app.js.</p><button class="primary-btn" id="saveSettings">حفظ الإعدادات</button></section>
-<section id="shareTab" hidden><h3>روابط مشاركة الأقسام</h3><p class="muted">انسخ رابط القسم وانشره على فيسبوك أو واتساب. الرابط يفتح القسم المطلوب مباشرة.</p><div class="share-admin-list"><div><b>Baby</b><input readonly value="https://aabw3171-droid.github.io/Family-Store/baby.html"><button type="button" class="secondary-btn" data-copy-url="https://aabw3171-droid.github.io/Family-Store/baby.html">نسخ رابط Baby</button></div><div><b>Kids</b><input readonly value="https://aabw3171-droid.github.io/Family-Store/kids.html"><button type="button" class="secondary-btn" data-copy-url="https://aabw3171-droid.github.io/Family-Store/kids.html">نسخ رابط Kids</button></div><div><b>Junior</b><input readonly value="https://aabw3171-droid.github.io/Family-Store/junior.html"><button type="button" class="secondary-btn" data-copy-url="https://aabw3171-droid.github.io/Family-Store/junior.html">نسخ رابط Junior</button></div></div></section>
+<section id="shareTab" hidden>
+<h3>مشاركة الأقسام</h3>
+<p class="muted">انسخي رابط القسم وانشريه على فيسبوك أو واتساب. كل رابط يفتح القسم المطلوب مباشرة.</p>
+<style>
+.share-admin-list{display:grid;gap:12px}
+.share-admin-list>div{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:9px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px}
+.share-admin-list input{min-width:0;width:100%;direction:ltr;text-align:left;border:1px solid var(--line);border-radius:7px;padding:9px;font-size:11px}
+.share-admin-list button{white-space:nowrap;margin:0}
+@media(max-width:520px){.share-admin-list>div{grid-template-columns:1fr auto}.share-admin-list input{grid-column:1/-1;grid-row:2}.share-admin-list button{grid-column:2;grid-row:1}}
+</style>
+<div class="share-admin-list">
+<div><b>بيبي صيفي</b><input readonly value="https://aabw3171-droid.github.io/Family-Store/summer-baby.html"><button type="button" class="secondary-btn" data-copy-url="https://aabw3171-droid.github.io/Family-Store/summer-baby.html">نسخ الرابط</button></div>
+<div><b>أطفال صيفي</b><input readonly value="https://aabw3171-droid.github.io/Family-Store/summer-kids.html"><button type="button" class="secondary-btn" data-copy-url="https://aabw3171-droid.github.io/Family-Store/summer-kids.html">نسخ الرابط</button></div>
+<div><b>جونيور صيفي</b><input readonly value="https://aabw3171-droid.github.io/Family-Store/summer-junior.html"><button type="button" class="secondary-btn" data-copy-url="https://aabw3171-droid.github.io/Family-Store/summer-junior.html">نسخ الرابط</button></div>
+<div><b>بيبي شتوي</b><input readonly value="https://aabw3171-droid.github.io/Family-Store/winter-baby.html"><button type="button" class="secondary-btn" data-copy-url="https://aabw3171-droid.github.io/Family-Store/winter-baby.html">نسخ الرابط</button></div>
+<div><b>أطفال شتوي</b><input readonly value="https://aabw3171-droid.github.io/Family-Store/winter-kids.html"><button type="button" class="secondary-btn" data-copy-url="https://aabw3171-droid.github.io/Family-Store/winter-kids.html">نسخ الرابط</button></div>
+<div><b>جونيور شتوي</b><input readonly value="https://aabw3171-droid.github.io/Family-Store/winter-junior.html"><button type="button" class="secondary-btn" data-copy-url="https://aabw3171-droid.github.io/Family-Store/winter-junior.html">نسخ الرابط</button></div>
+</div>
+</section>
 </div></aside></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
